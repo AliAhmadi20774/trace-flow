@@ -1,7 +1,7 @@
 from django.db.models import Prefetch
 
 from .identity import person_label
-from .models import Batch, Stage, StageApproval
+from .models import Batch, Stage, StageApproval, StageRevertLog
 
 
 def with_current_stages(path="stages"):
@@ -13,6 +13,7 @@ def batch_query():
     return Batch.objects.select_related("workflow", "device").prefetch_related(
         with_current_stages("workflow__stages"),
         Prefetch("approvals", queryset=StageApproval.objects.select_related("approved_by").prefetch_related("attachments")),
+        Prefetch("reverts", queryset=StageRevertLog.objects.select_related("reverted_by").order_by("-reverted_at", "-pk")),
     )
 
 

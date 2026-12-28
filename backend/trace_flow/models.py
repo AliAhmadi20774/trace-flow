@@ -96,3 +96,42 @@ def delete_attachment_file(sender, instance, using, **kwargs):
     if instance.file.name:
         path, storage = instance.file.name, instance.file.storage
         transaction.on_commit(lambda: storage.delete(path), using=using, robust=True)
+
+
+class UserFeedback(models.Model):
+    CATEGORY_SUGGESTION = "suggestion"
+    CATEGORY_BUG = "bug"
+    CATEGORY_COMMENT = "comment"
+    CATEGORY_CHOICES = (
+        (CATEGORY_SUGGESTION, "Suggestion"),
+        (CATEGORY_BUG, "Bug report"),
+        (CATEGORY_COMMENT, "Comment"),
+    )
+
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="feedback_entries"
+    )
+    author_name = models.CharField(max_length=150)
+    category = models.CharField(max_length=24, choices=CATEGORY_CHOICES, default=CATEGORY_SUGGESTION)
+    message = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at", "-pk")
+
+
+class FeedbackAttachment(models.Model):
+    feedback = models.ForeignKey(UserFeedback, on_delete=models.CASCADE, related_name="attachments")
+    file = models.FileField(upload_to="feedback-files", max_length=120)
+    name = models.CharField(max_length=255)
+    size = models.PositiveBigIntegerField()
+
+    class Meta:
+        ordering = ("pk",)
+
+
+@receiver(post_delete, sender=FeedbackAttachment)
+def delete_feedback_attachment_file(sender, instance, using, **kwargs):
+    if instance.file.name:
+        path, storage = instance.file.name, instance.file.storage
+        transaction.on_commit(lambda: storage.delete(path), using=using, robust=True)

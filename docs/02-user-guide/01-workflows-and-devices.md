@@ -1,28 +1,51 @@
-# 2.1 Workflows and Devices
+# 2.1 Workflows and devices
 
-[Index](../README.md) · [Previous: Local setup](../01-getting-started/02-local-setup.md) · [Next: Batches and approvals](02-batches-and-approvals.md)
+[Contents](../README.md) · [Previous: First run](../01-getting-started/03-first-run.md) · [Next: Batches and approvals](02-batches-and-approvals.md)
 
-## Build a Workflow
+## Roles
 
-1. In **Devices**, select **Manage workflows** and enter a workflow name.
-2. In **Stage details**, enter a stage name and assign at least one active user. Use **Add stage** for an independent stage or **Next step** to create a stage that depends on the selected one.
-3. Add prerequisites through the stage picker or **Link steps** on the map. The application rejects self-dependencies and cycles.
-4. Select **Save workflow**. A workflow must have between 1 and 50 stages.
+Only managers may create, edit, or delete workflows and devices. Experts can read the list and details and use them in operations.
 
-For example, create **Pressure test** and **Visual inspection** with no prerequisites. Make both prerequisites of **Packing**. A newly registered batch opens the first two stages in parallel. Packing remains blocked until both have been approved.
+## Creating a workflow
 
-Use **Fit**, the zoom controls, and **Expand** to make the map easier to read. **Duplicate** copies a stage's assignees and prerequisites. **Move earlier / Move later** changes display order; edit dependencies separately. **Undo** reverses recent structural changes in the draft.
+1. In **Devices**, select **Manage workflows**.
+2. Enter the workflow name.
+3. Add a stage with **Add stage**.
+4. For the selected stage, enter a name and assign at least one active responsible user.
+5. Select prerequisites from the stage settings or connect them on the map with **Link steps**.
+6. Click **Save workflow**.
 
-## Assign the Workflow to a Device
+Limits:
 
-In **Devices → Add a device**, enter a name and select a workflow. Device names are unique regardless of letter case. **Edit device** uses the same form, and the device list shows the current assignment.
+- Each workflow has at least 1 and at most 50 stages;
+- A stage cannot be its own prerequisite;
+- Cycles are not allowed;
+- The responsible user must be active;
+- `position` controls display order only, not execution rules;
+- A stage can have multiple responsible users, and each of them can approve that stage.
 
-Changing a device's default workflow affects future registrations. Existing batches retain their assigned workflows. A device with batches cannot be deleted. A workflow cannot be deleted while a device or batch refers to it.
+The **Fit**, zoom, and **Expand** buttons help you read the map. **Duplicate** copies a stage with its responsible users and prerequisites. **Move earlier / Move later** change the display order only. **Undo** reverts draft changes.
 
-## Edit a Workflow in Use
+## Dependencies and parallel paths
 
-Under **Saved workflows**, select **Edit workflow**. You can rename and reorder stages, change assignees, and update prerequisites. Changes apply to the unfinished portion of the route. Earlier approvals and stored routes for completed batches remain intact.
+If `Packing` depends on `Pressure test` and `Inspection`, both prerequisite stages can be active at the same time. `Packing` becomes active only after both approvals have been recorded.
 
-If another user saves the workflow first, the server rejects the older revision. Keep a record of any draft edits you need to reapply to the latest version.
+The API uses zero-based indexes to connect stages, while the user interface shows stage names. The backend rejects cycles with `TopologicalSorter`.
 
-For examples involving parallel branches and edits to an active route, see [route calculation](../03-technical-reference/03-routing.md).
+## Creating and editing a device
+
+In **Devices → Add a device**:
+
+- The device name is required and can contain at most 120 characters;
+- Names are unique regardless of letter case;
+- The default workflow is selected for registering future batches.
+
+Changing the default workflow does not affect existing batches. If a device has even one batch, its workflow can no longer be changed and the device cannot be deleted. A workflow referenced by a device or batch cannot be deleted.
+
+## Editing a workflow in use
+
+A workflow can be edited, but the server checks `revision`. If another manager saved it before you, you receive `409` and must reload the latest version.
+
+Retained stages keep their identifiers. A deleted stage becomes retired (`is_retired`) so that old approvals remain valid; recreating a stage with the same name creates a new identifier.
+
+Changes apply to the incomplete part of the route. Do not rewrite previous approvals or the `completed_route` of a completed batch when changing the workflow definition.

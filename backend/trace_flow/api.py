@@ -319,6 +319,7 @@ def update_device(request, device_id):
 
 def batch_data(batch):
     approvals = list(batch.approvals.all())
+    reversions = list(batch.reverts.all()[:20])
     return {
         "id": batch.pk, "address": batch.address, "quantity": batch.quantity,
         "created_at": batch.created_at.isoformat(), "device": device_data(batch.device),
@@ -335,6 +336,13 @@ def batch_data(batch):
                  for item in event.attachments.all()
              ]}
             for event in approvals
+        ],
+        "reversions": [
+            {"id": item.pk, "stage": item.stage_name, "stage_id": item.stage_id,
+             "reverted_by": item.reverter_name, "reverted_by_username": item.reverted_by.get_username(),
+             "previous_approver": item.previous_approver_name,
+             "reason": item.reason, "reverted_at": item.reverted_at.isoformat()}
+            for item in reversions
         ],
     }
 
@@ -546,14 +554,22 @@ def approval_input(request):
     return note.strip(), files
 
 
-def store_approval_files(approval, files, cleanup):
+def store_uploaded_files(files, make_attachment, cleanup):
     for upload in files:
         leaf = upload.name.replace("\\", "/").rsplit("/", 1)[-1]
         name = "".join(char for char in leaf if char.isprintable()).strip() or "attachment"
-        attachment = ApprovalAttachment(approval=approval, size=upload.size, name=name)
+        attachment = make_attachment(name=name, size=upload.size)
         attachment.file.save(uuid4().hex, upload, save=False)
         cleanup.callback(attachment.file.storage.delete, attachment.file.name)
         attachment.save()
+
+
+def store_approval_files(approval, files, cleanup):
+    store_uploaded_files(
+        files,
+        lambda name, size: ApprovalAttachment(approval=approval, size=size, name=name),
+        cleanup,
+    )
 
 
 @authenticated

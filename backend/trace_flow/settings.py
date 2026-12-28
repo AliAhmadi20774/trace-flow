@@ -24,13 +24,6 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
 ]
-STRICT_PASSWORD_VALIDATORS = [
-    {"NAME": f"django.contrib.auth.password_validation.{validator}"}
-    for validator in (
-        "UserAttributeSimilarityValidator", "MinimumLengthValidator",
-        "CommonPasswordValidator", "NumericPasswordValidator",
-    )
-]
 LOCAL_DEMO = os.environ.get("TRACE_FLOW_LOCAL_DEMO") == "1"
 AUTH_PASSWORD_VALIDATORS = []
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

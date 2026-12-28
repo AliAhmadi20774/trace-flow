@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#172d26">
   <title>Trace Flow</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css?v=80">
-  <script src="/app.js?v=80" type="module"></script>
+  <link rel="stylesheet" href="/styles.css?v=93">
+  <script src="/app.js?v=93" type="module"></script>
 </head>
 <body>
   <header class="topbar">
@@ -16,7 +16,14 @@
         <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 7.5h14M5 12h9m-9 4.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="18.5" cy="16.5" r="2.5" fill="currentColor"/></svg></span>
         <span>Trace Flow</span>
       </div>
-      <div class="topbar-actions"><button id="language-toggle" class="quiet" type="button">فارسی</button><div id="account" class="account" hidden><span id="username"></span><button id="logout" class="quiet">Sign out</button></div></div>
+      <div class="topbar-actions">
+        <button id="open-feedback" class="topbar-feedback-btn" type="button" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H9l-4.2 3.5A.5.5 0 0 1 4 19.1V5.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <span>Feedback</span>
+        </button>
+        <button id="language-toggle" class="quiet" type="button">فارسی</button>
+        <div id="account" class="account" hidden><span id="username"></span><button id="logout" class="quiet">Sign out</button></div>
+      </div>
     </div>
   </header>
   <main class="frame">
@@ -319,11 +326,66 @@
         <h3>Attachments</h3>
         <ul id="stage-details-attachments" class="stage-detail-attachments"></ul>
       </section>
-      <div class="form-actions"><button type="button" class="quiet" id="close-stage-details">Close</button><button type="button" class="quiet" id="revert-stage-details" hidden>Revert stage</button><button type="button" class="primary" id="approve-stage-details" hidden>Approve stage</button></div>
+      <section id="stage-details-reversions" class="stage-detail-section stage-detail-reversions" hidden>
+        <h3>Last revert</h3>
+        <p id="stage-details-revert-summary" class="stage-detail-revert-summary"></p>
+      </section>
+      <form id="revert-stage-form" class="revert-stage-box" hidden>
+        <p id="revert-cascade-warning" class="revert-cascade-warning" hidden></p>
+        <label>Revert reason (optional)<textarea id="revert-reason" name="reason" rows="2" maxlength="2000" placeholder="Optional note for the team"></textarea></label>
+        <p id="revert-error" class="dialog-error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button type="button" class="quiet" id="cancel-revert-stage">Cancel</button>
+          <button type="submit" class="danger" id="confirm-revert-stage">Confirm revert</button>
+        </div>
+      </form>
+      <div id="stage-details-actions" class="form-actions">
+        <button type="button" class="danger-quiet" id="revert-stage-details" hidden>Revert approval</button>
+        <button type="button" class="quiet" id="stage-details-history">Batch history</button>
+        <span class="form-actions-spacer"></span>
+        <button type="button" class="quiet" id="close-stage-details">Close</button>
+        <button type="button" class="primary" id="approve-stage-details" hidden>Approve stage</button>
+      </div>
     </div>
   </dialog>
-  <dialog id="overview-details-dialog" class="panel overview-details-dialog" aria-labelledby="overview-details-title">
-    <div><p class="eyebrow" id="overview-details-batch"></p><p id="overview-details-address" class="stage-detail-address" dir="auto"></p><h2 id="overview-details-title">Batch stages</h2><p id="overview-details-device" class="muted"></p><div id="overview-details-stages" class="overview-details-stages"></div><div class="form-actions"><button type="button" class="quiet" id="close-overview-details">Close</button></div></div>
+  <dialog id="batch-history-dialog" class="panel batch-history-dialog" aria-labelledby="batch-history-title">
+    <div>
+      <header class="modal-header batch-history-modal-head">
+        <div>
+          <p class="eyebrow" id="batch-history-batch"></p>
+          <h2 id="batch-history-title">Batch history & files</h2>
+        </div>
+        <button type="button" class="modal-close quiet" id="close-batch-history-x" aria-label="Close">×</button>
+      </header>
+      <p id="batch-history-address" class="stage-detail-address" dir="auto"></p>
+      <div id="batch-history-summary" class="batch-history-summary-pills"></div>
+      <section id="batch-history-files-section" class="batch-history-files-box" hidden>
+        <h3>All attachments</h3>
+        <ul id="batch-history-all-files" class="batch-history-all-files"></ul>
+      </section>
+      <div class="batch-history-scroll">
+        <ol id="batch-history-timeline" class="batch-history-timeline"></ol>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="quiet" id="close-batch-history">Close</button>
+      </footer>
+    </div>
+  </dialog>
+  <dialog id="batch-stages-dialog" class="panel batch-stages-dialog" aria-labelledby="batch-stages-title">
+    <div>
+      <header class="modal-header batch-history-modal-head">
+        <div>
+          <p class="eyebrow" id="batch-stages-batch"></p>
+          <h2 id="batch-stages-title">Batch stages</h2>
+        </div>
+        <button type="button" class="modal-close quiet" id="close-batch-stages-x" aria-label="Close">×</button>
+      </header>
+      <p id="batch-stages-address" class="stage-detail-address" dir="auto"></p>
+      <ol id="batch-stages-list" class="batch-stages-list"></ol>
+      <footer class="modal-footer">
+        <button type="button" class="quiet" id="close-batch-stages">Close</button>
+      </footer>
+    </div>
   </dialog>
   <dialog id="edit-batch-dialog" class="panel batch-modal" aria-labelledby="edit-batch-title">
     <form id="edit-batch-form">
@@ -512,6 +574,53 @@
       </div>
       <footer class="modal-footer">
         <button type="button" class="quiet" id="cancel-scorecard">Close</button>
+      </footer>
+    </div>
+  </dialog>
+  <dialog id="feedback-dialog" class="panel batch-modal feedback-dialog" aria-labelledby="feedback-dialog-title">
+    <div class="feedback-dialog-shell">
+      <header class="modal-header">
+        <div>
+          <p class="eyebrow">Feedback &amp; suggestions</p>
+          <h2 id="feedback-dialog-title">Share feedback</h2>
+        </div>
+        <button type="button" class="modal-close quiet" id="close-feedback-x" aria-label="Close">×</button>
+      </header>
+      <div class="modal-body feedback-dialog-body">
+        <form id="feedback-form" class="feedback-compose-box">
+          <div class="feedback-compose-top">
+            <div class="feedback-category-group" role="radiogroup" aria-label="Feedback category">
+              <label class="feedback-cat-option"><input type="radio" name="category" value="suggestion" checked><span>Suggestion</span></label>
+              <label class="feedback-cat-option"><input type="radio" name="category" value="bug"><span>Bug report</span></label>
+              <label class="feedback-cat-option"><input type="radio" name="category" value="comment"><span>Comment</span></label>
+            </div>
+          </div>
+          <label class="feedback-textarea-field">
+            <textarea id="feedback-message" name="message" rows="5" maxlength="2000" required placeholder="Write your suggestion, bug report, or note for the team..."></textarea>
+          </label>
+          <ul id="feedback-selected-files" class="feedback-selected-files" hidden></ul>
+          <p id="feedback-error" class="dialog-error" role="alert" hidden></p>
+          <div class="feedback-compose-actions">
+            <div class="feedback-attach-bar">
+              <label class="feedback-attach-btn" for="feedback-attachments">
+                <svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="M11.6 4.8L6.3 10.1a1.8 1.8 0 0 1-2.5-2.5l5.8-5.8a3 3 0 0 1 4.2 4.2L7.7 12.1a4.2 4.2 0 0 1-6-6l5-5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Attach files (optional)</span>
+                <input id="feedback-attachments" type="file" multiple hidden>
+              </label>
+              <span class="muted feedback-submit-hint">Up to 5 files, 20 MB each.</span>
+            </div>
+            <button type="submit" class="primary" id="submit-feedback">Send feedback</button>
+          </div>
+        </form>
+        <section id="feedback-list-section" class="feedback-list-section">
+          <div class="feedback-list-head">
+            <h3 id="feedback-list-title">My submitted feedback</h3>
+          </div>
+          <ul id="feedback-list" class="feedback-list"></ul>
+        </section>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="quiet" id="close-feedback">Close</button>
       </footer>
     </div>
   </dialog>

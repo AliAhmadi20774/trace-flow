@@ -15,11 +15,15 @@ if __name__ == "__main__":
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="msedge")
         page = browser.new_page(viewport={"width": 1600, "height": 1000})
+        page.goto(BASE)
+        page.evaluate("localStorage.setItem('trace-flow-locale', 'en')")
+        page.reload()
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         for user, password in users.items():
             result = sign_in(page, user, password)
-            assert result.ok and result.json() == {"user": user, "role": "expert", "can_manage_users": False}
+            payload = result.json()
+            assert result.ok and payload["user"] == user and payload["role"] == "expert" and not payload["can_manage_users"] and isinstance(payload["user_id"], int)
             csrf = next(cookie["value"] for cookie in page.context.cookies() if cookie["name"] == "csrftoken")
             assert page.request.delete(f"{BASE}/api/session/", headers={"X-CSRFToken": csrf, "Origin": BASE}).status == 204
         first_user, first_password = next(iter(users.items()))

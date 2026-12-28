@@ -1,54 +1,130 @@
 # 4.1 Deployment and Configuration
 
-[Index](../README.md) · [Previous: API reference](../03-technical-reference/04-api.md) · [Next: Backup and restore](02-backup-and-restore.md)
+[Index](../README.md) · [Previous: API](../03-technical-reference/04-api.md) · [Next: backup and restore](02-backup-and-restore.md)
 
-[Compose](../../compose.yaml) starts two services: Nginx and Django/Gunicorn. PostgreSQL and the external `shared-postgres-network` network must exist before deployment. PostgreSQL data lives outside this project. The backend mounts the `approval-uploads` volume at `/app/uploads`.
+## Deployment Architecture
+
+`compose.yaml` contains two services:
+
+- `backend`: Django/Gunicorn on internal port `8000`;
+- `frontend`: Nginx on container port `80`, exposed by default at `127.0.0.1:8080` on the host.
+
+PostgreSQL runs outside this Compose project, and the backend must connect to an external network named `shared-postgres-network`. This project defines the `approval-uploads` volume and keeps `/app/uploads` there.
+
+This pattern is suitable for offline environments: as long as the images, PostgreSQL, and required dependencies are present on the target system, the runtime does not need Internet access.
 
 ## Environment Variables
 
-Start with [.env.example](../../.env.example). Use an independent `DJANGO_SECRET_KEY` and PostgreSQL password for production. Keep the configuration in a private environment file.
-
-| Variable | Purpose and defaults |
-| --- | --- |
-| `DJANGO_SECRET_KEY` | Required for Django startup. Use a separate value for each environment. |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database, role, and password. The example uses `trace_flow` for the database and role. |
-| `POSTGRES_HOST`, `POSTGRES_PORT` | Compose defaults to `shared-postgres-postgres-1:5432`. Django run directly defaults to `127.0.0.1:5433`. |
+| Variable | Purpose |
+|---|---|
+| `DJANGO_SECRET_KEY` | Required; an independent secret for each installation. |
+| `POSTGRES_DB` | Database name; defaults to `trace_flow`. |
+| `POSTGRES_USER` | Database role. |
+| `POSTGRES_PASSWORD` | Role password; keep it in a secret file. |
+| `POSTGRES_HOST` / `POSTGRES_PORT` | PostgreSQL destination; Compose defaults to `shared-postgres-postgres-1:5432`. |
 | `DJANGO_DEBUG` | Set to `0` in production. |
-| `DJANGO_ALLOWED_HOSTS` | Comma-separated hostnames. Include the public host and `127.0.0.1` for the internal Compose health check. |
-| `CSRF_TRUSTED_ORIGINS` | Comma-separated trusted origins with scheme and, if needed, port, such as `https://trace.example.com`. |
-| `TRACE_FLOW_LOCAL_DEMO` | Set to `0` in production. Setting it to `1` disables Django's password validators and permits demo seeding. |
-| `FRONTEND_BIND` | Host address and port for Nginx. Default: `127.0.0.1:8080`. |
-| `SECURE_SSL_REDIRECT` | Enables HTTP-to-HTTPS redirects in Django. Default: `0`. Check the forwarded scheme and health check before enabling it. |
-| `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | Set both to `1` for public HTTPS. The local HTTP example uses `0`. |
-| `SECURE_HSTS_SECONDS` | Defaults to `0`. Set after verifying HTTPS. |
-| `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | Optional Django settings. Disabled by default and omitted from the example file. |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated allowed hosts. |
+| `CSRF_TRUSTED_ORIGINS` | Full origins with scheme and, when needed, port. |
+| `TRACE_FLOW_LOCAL_DEMO` | Local demo only; set to `0` in production. |
+| `FRONTEND_BIND` | Nginx port binding; defaults to `127.0.0.1:8080`. |
+| `SECURE_SSL_REDIRECT` | Set to `0` for offline HTTP; enable only after HTTPS is configured. |
+| `SESSION_COOKIE_SECURE` | Set to `1` for public HTTPS; set to `0` for offline HTTP. |
+| `CSRF_COOKIE_SECURE` | Set to `1` for public HTTPS; set to `0` for offline HTTP. |
+| `SECURE_HSTS_SECONDS` | Set only after HTTPS is confirmed; defaults to `0`. |
+| `SECURE_HSTS_INCLUDE_SUBDOMAINS` / `SECURE_HSTS_PRELOAD` | Optional HSTS options. |
 
-## HTTPS and Health Checks
+## Release Bundle for a Fully Offline Environment
 
-The bundled Nginx listens on HTTP and sets `X-Forwarded-Proto` from its own connection's `$scheme`. If TLS terminates at an upstream proxy and Nginx receives HTTP, the original HTTPS scheme does not reach Django. The backend health check also sends HTTP directly to `127.0.0.1:8000`.
+Building the image from `backend/Dockerfile` requires access to a registry for the base image and to PyPI for `pip install`. Therefore, on a network-connected build host:
 
-To use the bundled files behind a TLS proxy, redirect HTTP at the edge. Keep `SECURE_SSL_REDIRECT=0`, set both secure-cookie flags to `1`, and add the exact HTTPS origin to `CSRF_TRUSTED_ORIGINS`. Restrict direct access to the internal HTTP service to trusted traffic. To handle redirects or HSTS in Django instead, first configure trusted forwarding of the original scheme and test the internal health check. You can also manage HSTS at the TLS proxy.
+1. Obtain the source and verified dependencies;
+2. Pull the `python:3.13-slim` and `nginx:alpine` base images in advance and preferably record their digests;
+3. Build the final images;
+4. Export the images with `docker save`, together with the source commit, digests, `.env.example`, the migration list, and checksums;
+5. Transfer the bundle to the target system and import it with `docker load`;
+6. Do not use `docker compose build --pull` on the target, because it requires a registry, unless an internal registry is available.
 
-## Release
+The release bundle must include: the exact source commit or archive, image digests, migration state, the deployment runbook, backup/restore instructions, file checksums, and the previous rollback version. Do not put the real `.env` file or passwords in a public bundle or repository.
 
-Prepare the configuration, then run [verification](03-verification-and-demo.md) and take a [backup](02-backup-and-restore.md). From the repository root:
+## Deployment on the Target System
+
+1. Transfer the approved images or source to the target system.
+2. Check the external network:
+
+```sh
+docker network inspect shared-postgres-network
+```
+
+3. Place the target PostgreSQL instance on the same network and prepare the database and role.
+4. Create the target `.env` from `.env.example`; enter the real secret and password.
+5. Validate Compose:
 
 ```sh
 docker compose config --quiet
-docker compose build --pull
-docker compose run --rm backend python manage.py migrate --noinput
-docker compose up -d
-docker compose ps
 ```
 
-From the public URL, verify that the frontend loads, `/api/health/` responds, you can sign in, and the batches display. The health endpoint does not verify PostgreSQL or attachment storage. Download an existing attachment if one is available.
+6. Build the images. If the target has no Internet access, use images transferred in advance; `--pull` may fail in an offline environment.
 
-## Troubleshooting
+```sh
+docker compose build
+```
+
+7. Run migrations before exposing the services publicly:
+
+```sh
+docker compose run --rm backend python manage.py migrate --noinput
+```
+
+8. Start the services and check their status:
+
+```sh
+docker compose up -d
+docker compose ps
+docker compose logs --tail 100 backend frontend
+```
+
+9. Test the frontend URL, login, batch reading, and, when applicable, file downloads.
+
+## HTTPS and Health
+
+The bundled Nginx listens on HTTP. For an offline HTTP installation:
+
+- `SECURE_SSL_REDIRECT=0`;
+- `SESSION_COOKIE_SECURE=0`;
+- `CSRF_COOKIE_SECURE=0`;
+- set `CSRF_TRUSTED_ORIGINS` to match the internal origin.
+
+For HTTPS, set the secure cookies to `1` and add the exact HTTPS origin. Do not enable HSTS until the complete setup has been tested.
+
+## Current Security Boundaries
+
+- The current Nginx is HTTP-only and does not terminate TLS; a trusted edge or reverse proxy must be placed in front of it for a real network.
+- `nosniff`, `DENY`, and `same-origin` headers are enabled, but CSP, rate limiting, and resource limits are not defined in Compose.
+- Uploads are not scanned for malware or restricted by an allowlist; larger environments should add a quota, disk-space monitoring, and, when needed, antivirus protection.
+- The current PostgreSQL configuration has no explicit `sslmode` or certificate policy; if the database is on a separate host, its TLS and firewall must be defined separately.
+- `AUTH_PASSWORD_VALIDATORS=[]` in both normal and demo modes; password validation has no restrictions.
+
+The backend healthcheck only calls `/api/health/`. A healthy container alone does not prove that PostgreSQL, migrations, or media are healthy.
+
+## Deployment Rollback
+
+Before a release, record the previous image version, a PostgreSQL dump, and a volume archive. If the new release has a problem:
+
+1. Stop writes;
+2. Restore the previous image;
+3. Roll back the code only if the schema is compatible;
+4. If a destructive migration has run, restore the backup;
+5. Recheck login, batches, and downloads.
+
+Migration rollback is not automatic or risk-free and must be designed separately for each migration.
+
+## Common Errors
 
 | Symptom | First check |
-| --- | --- |
-| External network not found | Confirm that `shared-postgres-network` exists and that the PostgreSQL container has joined it. |
-| Frontend does not start or reports an upstream error | Check `docker compose ps` and `docker compose logs --tail 100 backend frontend`. Verify backend health, allowed hosts, and any HTTPS redirects that affect the health check. |
-| Health works but login or batch reads fail | Check the PostgreSQL host, port, credentials, applied migrations, and backend logs. |
-| A write returns `403` | For browser requests, verify the domain, origin, CSRF cookie, and HTTPS. For a stage approval, also verify the stage assignment or manager role. |
-| A file returns `413` or `503` | Check proxy request limits, the per-file limit, free space, and write access to the attachment volume. |
+|---|---|
+| External network cannot be found | The existence of `shared-postgres-network` and the PostgreSQL connection. |
+| Frontend reports an upstream error | `docker compose ps` and the logs. |
+| Health is good but login fails | Database host/port/credentials and migrations. |
+| `403` on a write | CSRF cookie, origin, host, and role. |
+| `413` for a file | Nginx limit and the 102 MiB request limit. |
+| `503` for a file | Volume space, permissions, and write access to `/app/uploads`. |

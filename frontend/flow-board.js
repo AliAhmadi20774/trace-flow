@@ -1,4 +1,4 @@
-import { translateText, locale } from './i18n.js?v=80';
+import { translateText, locale } from './i18n.js?v=93';
 
 const COLUMN_PREVIEW_LIMIT = 3;
 const COMPLETED_PREVIEW_LIMIT = 2;
@@ -119,7 +119,7 @@ function batchTitleNode(batch) {
   return title;
 }
 
-function flowBatchCard({ batch, node, stage, workflow, completed, onOpenDetails, onApprove, canApprove, onEdit }) {
+function flowBatchCard({ batch, node, stage, workflow, completed, onOpenDetails, onOpenBatchHistory, onApprove, canApprove, onEdit }) {
   const card = node('article', undefined, `flow-batch-card${completed ? ' flow-batch-card-completed' : ''}`);
   const open = node('button', undefined, 'flow-card-open');
   open.type = 'button';
@@ -129,6 +129,11 @@ function flowBatchCard({ batch, node, stage, workflow, completed, onOpenDetails,
   const title = node('strong');
   title.append(batchTitleNode(batch));
   identity.append(title, node('span', formatBatchDate(batch), 'muted'));
+
+  const attachmentCount = (batch.history || []).reduce((total, item) => total + (item.attachments?.length || 0), 0);
+  const metaChips = document.createElement('span');
+  metaChips.className = 'flow-card-chips';
+
   if (!completed && stage?.status === 'active') {
     const stageAge = formatStageAge(stageEnteredAt(batch, stage, workflow));
     if (stageAge) {
@@ -139,9 +144,21 @@ function flowBatchCard({ batch, node, stage, workflow, completed, onOpenDetails,
         svgIcon('<circle cx="8" cy="8" r="5.8" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.7V8l2.2 1.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>'),
         document.createTextNode(stageAge.text),
       );
-      identity.append(age);
+      metaChips.append(age);
     }
   }
+  if (attachmentCount > 0) {
+    const filesChip = document.createElement('span');
+    filesChip.className = 'flow-card-files-chip';
+    filesChip.title = translateText(`${attachmentCount} ${attachmentCount === 1 ? 'file' : 'files'}`);
+    filesChip.append(
+      svgIcon('<path d="M11.5 6.8 6.8 11.5a2.1 2.1 0 1 1-3-3l5.3-5.3a1.4 1.4 0 0 1 2 2L5.9 10.4a.7.7 0 0 1-1-1l4.6-4.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>'),
+      document.createTextNode(formatNumber(attachmentCount)),
+    );
+    metaChips.append(filesChip);
+  }
+  if (metaChips.childElementCount) identity.append(metaChips);
+
   const cue = document.createElement('span');
   cue.className = 'flow-card-cue';
   cue.setAttribute('aria-hidden', 'true');
@@ -150,6 +167,7 @@ function flowBatchCard({ batch, node, stage, workflow, completed, onOpenDetails,
     svgIcon('<path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'),
   );
   open.append(identity, cue);
+
   const actions = node('div', undefined, 'flow-card-actions');
   const hasApprove = Boolean(!completed && stage?.status === 'active' && onApprove && canApprove?.(stage));
   if (hasApprove) {
@@ -159,18 +177,35 @@ function flowBatchCard({ batch, node, stage, workflow, completed, onOpenDetails,
     approve.addEventListener('click', () => onApprove(batch, stage));
     actions.append(approve);
   }
+
+  if (onOpenBatchHistory) {
+    const historyBtn = document.createElement('button');
+    historyBtn.type = 'button';
+    historyBtn.className = hasApprove ? 'flow-card-icon-btn' : 'flow-card-history-pill';
+    historyBtn.setAttribute('aria-label', translateText(`History and files for batch ${batch.address}`));
+    historyBtn.title = translateText('Batch history & files');
+    historyBtn.append(svgIcon('<circle cx="8" cy="8" r="5.8" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.6V8l2.3 1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'));
+    if (!hasApprove) {
+      const label = document.createElement('span');
+      label.textContent = translateText('History');
+      historyBtn.append(label);
+    }
+    if (attachmentCount > 0 && hasApprove) {
+      const dot = document.createElement('span');
+      dot.className = 'flow-card-badge-dot';
+      historyBtn.append(dot);
+    }
+    historyBtn.addEventListener('click', event => { event.stopPropagation(); onOpenBatchHistory(batch); });
+    actions.append(historyBtn);
+  }
+
   if (onEdit) {
     const edit = document.createElement('button');
     edit.type = 'button';
-    edit.className = hasApprove ? 'flow-card-edit-icon' : 'flow-card-secondary flow-card-edit-compact';
+    edit.className = 'flow-card-icon-btn';
     edit.setAttribute('aria-label', translateText(`Edit batch ${batch.address}`));
     edit.title = translateText('Edit batch');
     edit.append(svgIcon('<path d="M11.3 2.5a1.5 1.5 0 0 1 2.1 2.1L5.2 12.8l-2.9.8.8-2.9 8.2-8.2Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>'));
-    if (!hasApprove) {
-      const label = document.createElement('span');
-      label.textContent = translateText('Edit');
-      edit.append(label);
-    }
     edit.addEventListener('click', event => { event.stopPropagation(); onEdit(batch); });
     actions.append(edit);
   }
@@ -179,7 +214,7 @@ function flowBatchCard({ batch, node, stage, workflow, completed, onOpenDetails,
   return card;
 }
 
-function column({ columnKey, title, owners = [], isMine = false, batches, stage, workflow, node, onOpenDetails, onApprove, canApprove, onEdit, completed = false }) {
+function column({ columnKey, title, owners = [], isMine = false, batches, stage, workflow, node, onOpenDetails, onOpenBatchHistory, onApprove, canApprove, onEdit, completed = false }) {
   const active = !completed && batches.some(batch => batch.stages.some(item =>
     item.status === 'active' && (item.id === stage?.id || item.name === title)));
   const section = node(
@@ -266,7 +301,7 @@ function column({ columnKey, title, owners = [], isMine = false, batches, stage,
     if (visibleBatches.length) {
       cards.append(...visibleBatches.map(batch => {
         const batchStage = batch.stages.find(item => item.id === stage?.id || item.name === title) || stage;
-        return flowBatchCard({ batch, node, stage: batchStage, workflow, completed, onOpenDetails, onApprove, canApprove, onEdit });
+        return flowBatchCard({ batch, node, stage: batchStage, workflow, completed, onOpenDetails, onOpenBatchHistory, onApprove, canApprove, onEdit });
       }));
     } else {
       cards.append(node('p', 'No batches', 'flow-empty'));
@@ -313,7 +348,7 @@ function column({ columnKey, title, owners = [], isMine = false, batches, stage,
   return section;
 }
 
-function deviceLane({ device, workflow, batches, currentUserId, mineOnly, node, onOpenDetails, onApprove, canApprove, onEdit, onAddBatch }) {
+function deviceLane({ device, workflow, batches, currentUserId, mineOnly, node, onOpenDetails, onOpenBatchHistory, onApprove, canApprove, onEdit, onAddBatch }) {
   const stageEntries = workflow.stages
     .map(stage => {
       const inStage = batches.filter(batch => batch.status !== 'completed' && batch.stages.some(item =>
@@ -358,6 +393,7 @@ function deviceLane({ device, workflow, batches, currentUserId, mineOnly, node, 
     workflow,
     node,
     onOpenDetails,
+    onOpenBatchHistory,
     onApprove,
     canApprove,
     onEdit,
@@ -376,6 +412,7 @@ function deviceLane({ device, workflow, batches, currentUserId, mineOnly, node, 
       workflow,
       node,
       onOpenDetails,
+      onOpenBatchHistory,
       onApprove,
       onEdit,
       completed: true,
@@ -386,7 +423,7 @@ function deviceLane({ device, workflow, batches, currentUserId, mineOnly, node, 
   return lane;
 }
 
-export function renderFlowBoard({ root, summary, devices, workflows, batches, deviceId, currentUserId, mineOnly = false, onResetMine, node, onOpenDetails, onApprove, canApprove, onEdit, onAddBatch }) {
+export function renderFlowBoard({ root, summary, devices, workflows, batches, deviceId, currentUserId, mineOnly = false, onResetMine, node, onOpenDetails, onOpenBatchHistory, onApprove, canApprove, onEdit, onAddBatch }) {
   const filtered = batches.filter(batch => !deviceId || batch.device.id === deviceId);
   const visibleDevices = devices.filter(device => !deviceId || device.id === deviceId);
   const lanes = [];
@@ -412,6 +449,7 @@ export function renderFlowBoard({ root, summary, devices, workflows, batches, de
         mineOnly,
         node,
         onOpenDetails,
+        onOpenBatchHistory,
         onApprove,
         canApprove,
         onEdit,

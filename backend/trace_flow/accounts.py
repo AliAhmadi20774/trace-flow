@@ -10,7 +10,7 @@ from django.views.decorators.http import require_http_methods
 
 from .api import authenticated, error, object_body
 from .identity import can_manage_users, is_manager
-from .models import Stage, StageApproval
+from .models import Stage, StageApproval, StageRevertLog
 
 
 def manager_required(view):
@@ -108,6 +108,7 @@ def update_user(request, user_id):
             has_references = (
                 Stage.objects.filter(Q(responsible=user) | Q(responsible_users=user)).exists()
                 or StageApproval.objects.filter(approved_by=user).exists()
+                or StageRevertLog.objects.filter(reverted_by=user).exists()
             )
             if has_references:
                 return error("This user has workflow stages or approval history and cannot be deleted. Deactivate the account instead.", 409)

@@ -2,7 +2,7 @@ from django.http import JsonResponse
 from django.urls import path
 from django.views.decorators.http import require_safe
 
-from . import accounts, api
+from . import accounts, api, feedback
 
 
 @require_safe
@@ -26,4 +26,7 @@ urlpatterns = [
     path("api/batches/<int:batch_id>/stages/<int:stage_id>/approve/", api.approve_stage, name="approve_stage"),
     path("api/batches/<int:batch_id>/stages/<int:stage_id>/revert/", api.revert_stage, name="revert_stage"),
     path("api/attachments/<int:attachment_id>/", api.download_attachment, name="approval_attachment"),
+    path("api/feedback/", feedback.feedback_collection, name="feedback_collection"),
+    path("api/feedback/<int:feedback_id>/", feedback.feedback_detail, name="feedback_detail"),
+    path("api/feedback/attachments/<int:attachment_id>/", feedback.download_feedback_attachment, name="feedback_attachment"),
 ]

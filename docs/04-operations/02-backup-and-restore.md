@@ -1,28 +1,53 @@
 # 4.2 Backup and Restore
 
-[Index](../README.md) · [Previous: Deployment](01-deployment.md) · [Next: Verification and demo data](03-verification-and-demo.md)
+[Index](../README.md) · [Previous: deployment](01-deployment.md) · [Next: verification and sample data](03-verification-and-demo.md)
 
-A recoverable backup includes both PostgreSQL and the attachment files from the same point in time. A database backup alone contains attachment metadata and paths, not the files.
+## What Must Be Backed Up?
 
-| Component | What to retain |
-| --- | --- |
-| PostgreSQL | A logical backup of the Trace Flow database, for example with `pg_dump -Fc`, and the information needed to provision the database role and permissions at the destination. |
-| Attachment files | A complete archive of `/app/uploads` in the backend, mounted from the Compose volume keyed as `approval-uploads`. Confirm the actual volume name in your environment. |
-| Release information | Code version, applied migrations, backup timestamp, database and volume names, and where to retrieve private configuration from your secrets store. |
+A restorable Trace Flow backup has two parts:
 
-## Take a Consistent Backup
+1. PostgreSQL: account, workflow, device, batch, approval, revert, and feedback records;
+2. The file volume: the actual files under `/app/uploads`, including approval and feedback attachments.
 
-1. Pause application and API writes during a maintenance window. Let in-flight requests finish.
-2. Dump the operational database and archive the entire attachment volume.
-3. Check both archives, record the backup timestamp and application version, and store the pair in a controlled location. Resume service when the backup is complete.
+The DB stores only metadata and file paths. A database dump without the volume shows the history but does not restore the files.
 
-Stored file names differ from the names shown to users. Preserve the directory structure and actual file names when archiving or copying. Backups can contain operational data, account names, and uploaded files.
+Record the following information with every backup:
 
-## Rehearse a Restore
+- code/image version;
+- backup time;
+- the result of `showmigrations`;
+- database, volume, and host names;
+- where secrets are stored, without writing the secrets themselves to the backup index.
 
-1. Prepare an empty database and volume in an isolated environment. The application role needs read and write access to the restored data.
-2. Restore the dump with `pg_restore` and extract the matching attachment archive into the target volume. The backend process needs to read the files and write to the upload path. The current image runs as UID `10001`.
-3. Connect the same application version to the restored data. If you are upgrading, validate the restore before running the new version's migrations.
-4. Verify sign-in, sample batch counts and approval history, and download several files. Record the results. The `/api/health/` response alone cannot validate the restore.
+## Recommended Procedure
 
-`docker compose down -v` removes the Compose volume. The external PostgreSQL database remains, so running this command can leave database records without their files.
+1. During a maintenance window, stop application writes and let in-flight requests finish.
+2. Create a database dump; the custom format using `pg_dump -Fc` is suitable.
+3. Archive the entire `approval-uploads` volume; do not copy only the files that are currently visible.
+4. Record the checksum and size of each archive and keep them together as a pair.
+5. Perform a test restore in a separate environment.
+
+The name shown to the user (`name`) differs from the actual storage name; archive the path structure without changing it.
+
+## Test Restore
+
+1. Prepare separate, empty database and volume resources.
+2. Restore the dump with `pg_restore`.
+3. Extract the `/app/uploads` archive into the target volume.
+4. Connect the application using the same code version; then, if you are upgrading, run the new migrations.
+5. Sign in and check the following:
+   - the number of several sample batches;
+   - approval and revert history;
+   - approval attachments;
+   - feedback and its attachments;
+   - downloading several files from the browser.
+
+`/api/health/` alone does not validate a restore.
+
+## Volume Warning
+
+`docker compose down -v` removes the `approval-uploads` volume but leaves the external PostgreSQL instance intact. In this situation, database metadata may remain while the files are lost. Always archive the files before using `-v`.
+
+## Retention and Security
+
+Backups contain accounts, note text, feedback, and files that are not private under the current policy, but they are still operational data. Restrict access to the backup repository, define retention, and record test restores.

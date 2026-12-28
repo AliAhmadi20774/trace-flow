@@ -1,29 +1,81 @@
-# 2.2 Batches and Approvals
+# 2.2 Batches, approvals, and history
 
-[Index](../README.md) · [Previous: Workflows and devices](01-workflows-and-devices.md) · [Next: Accounts and permissions](03-accounts-and-permissions.md)
+[Contents](../README.md) · [Previous: Workflows and devices](01-workflows-and-devices.md) · [Next: Accounts and permissions](03-accounts-and-permissions.md)
 
-## Register and Find a Batch
+## Registering a batch
 
-Open **Batches → Batch matrix → New batch** or **Live flow → New batch**. Enter an address of up to 512 characters, a positive whole-number quantity, and a device. The address can be a URL or an internal reference. If multiple batches share one address, confirm the device, quantity, and registration date. API clients can use the batch ID to identify a record. The device sets the workflow for the new batch.
+Use **Batches → New batch** or **Live flow → New batch**. The form has three values:
 
-Use the controls inside the **Batches** tab to switch between **Batch matrix** and **Overview**. The browser remembers the selected view. Each view keeps its own filters while you switch between them.
+- `Batch address`: a link or internal reference code, up to 512 characters;
+- `Quantity`: a positive integer;
+- `Device`: the destination device.
 
-| View | Use it to |
-| --- | --- |
-| **Batches → Overview** | See batches across devices, search by address or device name, filter by status, and open **View stages** for status and history. The current stage column shows only one active stage at a time. |
-| **Batches → Batch matrix** | Work in the selected device's matrix. Each row is a batch and each stage column corresponds to a stage name. An active cell opens approval; an approved cell opens its recorded details. |
-| **Live flow** | See devices on a flow board with columns for active stages and completed batches. A batch with parallel active stages can appear in several columns. A device can appear in separate lanes when its batches use different workflows. |
+Addresses may be duplicated. Use `batch.id`, not address alone, for definitive identification.
 
-**Live flow** counts in-progress batches, completed batches, and waiting stages. Select **Refresh** to see changes made by other users; the board does not receive updates automatically.
+The batch workflow is determined when the batch is registered. The user interface does not provide a separate workflow selection for a batch; the device determines the route. If the device has no default workflow, the batch cannot be registered through the regular form, and the API must receive an explicit valid workflow as well.
 
-## Approve a Stage and Download Evidence
+## Operational views
 
-Open the approval dialog from an active matrix cell or the **Approve** button on a flow card. Only an assigned user or a manager can approve. The server enforces this rule even when the control is visible to another user.
+### Batch matrix
 
-A note is optional and can have up to 2,000 characters. You can attach up to five nonempty files, each no larger than 20 MiB. The server records the approver's display name, approval time, stage name, note, and attachments. Signed-in users can download the files from the approval details. The last required approval completes the batch.
+In **Batch matrix**, first select a device. Each row is a batch on that device, and each column is a stage in its route. Cells show these statuses:
 
-## Edit or Delete a Batch
+- `active`: ready for approval;
+- `waiting`: waiting for a prerequisite;
+- `approved`: already approved;
+- `skipped`: not required for the remaining route.
 
-- In **Edit batch**, change the address, quantity, or device. Moving a batch to another device in this form leaves its workflow assignment intact. The API accepts an explicit workflow change only before the first approval and before completion.
-- To delete a batch, select **Delete batch** in the edit dialog and verify the record before confirming. Deletion removes the batch, approvals, and attachments. There is no recovery option in the interface.
-- If a concurrent change causes a conflict, refresh the data and try again from the latest version.
+Clicking an active cell or using the keyboard opens the approval dialog. An approved cell shows read-only details. A waiting cell has no action.
+
+### Overview
+
+This is a summary view of all devices and is suitable for searching and filtering by status and device. In the current version, table actions include batch history and manager editing; there is no standalone `View stages` action or row expansion. Incompatible stages from different devices are not merged into the shared table; stage details are available from history or other views.
+
+### Live flow
+
+Batches are displayed in device lanes, and cards show the current stage and status. A batch with multiple parallel active stages may appear in several columns. This view does not use live push; click **Refresh** to load new data.
+
+## Approving a stage
+
+Only one of these can approve a stage:
+
+- A user in `responsible_users` for that stage;
+- A manager (`is_staff` or `is_superuser`).
+
+The backend enforces this rule independently of the user interface. A non-responsible expert must receive `403` even when sending a manually constructed request.
+
+In the approval dialog:
+
+- `note` is optional and can contain at most 2,000 characters;
+- At most 5 files can be attached;
+- Each file must be non-empty and at most 20 MiB;
+- The entire request is limited to 102 MiB.
+
+For an approval, `approved_by` and `approver_name` are taken from the actual user who submitted the request. `responsible_name` is the name of the primary responsible user stored on the stage. The server records the time using the active timezone.
+
+A stage whose prerequisites are incomplete, a skipped stage, or a completed batch cannot be approved. The last required approval completes the batch, and its route is snapshotted in `completed_route`.
+
+## Viewing files and notes
+
+Stage details and **Batch history** include the actor, time, note, and file links. Under the current policy, batch content and approval files are not private, and any signed-in user can download an approval file from an allowed URL. The main protections apply to writing and approving.
+
+## Reverting an approval
+
+Reverting a stage does not hide the current approval through a simple deletion. The system first creates a `StageRevertLog` and then deletes the targeted approvals.
+
+- The user who recorded the approval can revert it only if that user is responsible for the same stage and no downstream stage has been approved;
+- A manager can revert a stage and its approved downstream approvals at the same time;
+- If downstream approvals exist, an expert receives `409`, and only a manager is allowed to proceed;
+- The revert reason is optional and can contain at most 2,000 characters;
+- If the batch was already completed, `completed_route` is cleared so the route can be recalculated;
+- The timeline shows both approvals and reverts.
+
+## Editing and deleting a batch
+
+A manager can edit the address, quantity, and device. `revision` is checked to prevent concurrent overwrites.
+
+- Changing the device is allowed before the first approval;
+- After an approval or completion, the device and workflow are locked;
+- Moving a batch to a new device must be compatible with its default workflow;
+- Deleting a batch is permanent, and its approvals and related files are also deleted;
+- The current version has no actual restore feature, although some old interface text may still contain `Restore batch` and should be treated as stale.

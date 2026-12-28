@@ -1,4 +1,4 @@
-import { localizeDigits, translateText } from './i18n.js?v=80';
+import { localizeDigits, translateText } from './i18n.js?v=93';
 
 function normalizeSearchTerm(value) {
   return String(value || '')

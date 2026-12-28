@@ -92,7 +92,7 @@ class Command(BaseCommand):
         for title, stages in ROUTES:
             route, new = Workflow.objects.get_or_create(name=title)
             if new:
-                save_stages(route, [(None, label, people[owner].pk, needs) for label, owner, needs in stages], {})
+                save_stages(route, [(None, label, [people[owner].pk], needs) for label, owner, needs in stages], {})
                 created["workflows"] += 1
             routes.append(route)
 

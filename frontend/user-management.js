@@ -1,5 +1,5 @@
-import { formatStageAge, stageEnteredAt } from './flow-board.js?v=70';
-import { locale, translateText } from './i18n.js?v=80';
+import { formatStageAge, stageEnteredAt } from './flow-board.js?v=93';
+import { locale, translateText } from './i18n.js?v=93';
 
 const EYE_OPEN = '<path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8Z" stroke="currentColor" stroke-width="1.35"/><circle cx="8" cy="8" r="1.9" stroke="currentColor" stroke-width="1.35"/>';
 const EYE_OFF = '<path d="M2 2l12 12M6.4 3.8A6.8 6.8 0 0 1 8 3.5c4.1 0 6.5 4.5 6.5 4.5a11.7 11.7 0 0 1-2.1 2.7M4.1 5.4A11.4 11.4 0 0 0 1.5 8s2.4 4.5 6.5 4.5c1 0 1.9-.2 2.7-.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>';

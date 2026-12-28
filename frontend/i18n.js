@@ -18,7 +18,6 @@ const translations = {
   'Search all batches': 'جست‌وجوی همه بچ‌ها',
   'Search batch or device': 'جست‌وجوی بچ یا دستگاه',
   'Filter all batches by device': 'فیلتر همه بچ‌ها بر اساس دستگاه',
-  'Batch stages': 'مراحل بچ',
   'Stage owner': 'مسئول مرحله',
   'Approved by': 'تأییدکننده',
   'Approved at': 'زمان تأیید',
@@ -29,6 +28,10 @@ const translations = {
   'Registration date': 'تاریخ ثبت',
   'Details': 'جزئیات',
   'View stages': 'مشاهده مراحل',
+  'Batch stages': 'مراحل بچ',
+  'No approval yet.': 'هنوز تأییدی ثبت نشده است.',
+  'Approved by': 'تأییدکننده',
+  'Approved at': 'زمان تأیید',
   'Batches': 'بچ‌ها',
   'Workflows': 'گردش‌های کار',
   'Devices': 'دستگاه‌ها',
@@ -210,6 +213,18 @@ const translations = {
   'Approve': 'تأیید',
   'Revert stage': 'بازگشت مرحله',
   'Stage reverted.': 'مرحله به وضعیت قبل بازگشت.',
+  'Last revert': 'آخرین برگشت مرحله',
+  'Reverted by': 'برگردانده‌شده توسط',
+  'Revert approval': 'برگرداندن تأیید',
+  'Revert reason (optional)': 'علت برگشت (اختیاری)',
+  'Optional note for the team': 'توضیح اختیاری برای اعضای تیم',
+  'Confirm revert': 'تأیید برگشت',
+  'These later approved stages will also be reverted:': 'این مراحل بعدیِ تأییدشده نیز هم‌زمان برگردانده می‌شوند:',
+  'Stage approval reverted.': 'تأیید مرحله برگردانده شد.',
+  'Stage and dependent stages reverted.': 'این مرحله و مراحل وابسته بعدی برگردانده شدند.',
+  'This stage has not been approved yet.': 'این مرحله هنوز تأیید نشده است.',
+  'Only the user who approved this stage or a manager can revert it.': 'فقط کسی که این مرحله را تأیید کرده یا مدیر می‌تواند آن را برگرداند.',
+  'A later stage has already been approved. Only a manager can revert this stage.': 'مرحله بعدی قبلاً تأیید شده است؛ فقط مدیر می‌تواند این مرحله را برگرداند.',
   'Open batch': 'باز کردن بچ',
   'View details for batch': 'مشاهده جزئیات بچ',
   'Delete': 'حذف',
@@ -226,6 +241,18 @@ const translations = {
   'Workflow stages': 'مراحل گردش کار',
   'Approval history': 'تاریخچه تأییدها',
   'No approvals recorded yet.': 'هنوز تأییدی ثبت نشده است.',
+  'Batch history': 'تاریخچه بچ',
+  'Batch history & files': 'تاریخچه و فایل‌های بچ',
+  'All attachments': 'همه فایل‌های پیوست‌شده',
+  'History': 'تاریخچه',
+  'event': 'رویداد',
+  'events': 'رویداد',
+  'file': 'فایل',
+  'files': 'فایل',
+  'revert': 'برگشت',
+  'reverts': 'برگشت',
+  'No history recorded yet.': 'هنوز تاریخچه‌ای ثبت نشده است.',
+  'Reverted': 'بازگشت داده شد',
   'No batches yet.': 'هنوز بچی ثبت نشده است.',
   'No deleted batches.': 'بچ حذف‌شده‌ای وجود ندارد.',
   'No matching batches.': 'بچی با این مشخصات پیدا نشد.',
@@ -382,6 +409,24 @@ const translations = {
   'Workflow assigned to this device.': 'گردش کار این دستگاه تعیین شد.',
   'This workflow is selected automatically for new batches on this device.': 'این گردش کار برای بچ‌های جدید این دستگاه به‌صورت خودکار انتخاب می‌شود.',
   'Assign a default workflow to this device before registering a batch.': 'پیش از ثبت بچ، یک گردش کار پیش‌فرض برای این دستگاه تعیین کنید.',
+  'Feedback': 'بازخورد',
+  'Feedback & suggestions': 'بازخورد و پیشنهاد',
+  'Share feedback': 'ارسال بازخورد و پیشنهاد',
+  'Feedback category': 'نوع بازخورد',
+  'Suggestion': 'پیشنهاد',
+  'Bug report': 'گزارش خطا',
+  'Comment': 'نظر',
+  'Write your suggestion, bug report, or note for the team...': 'پیشنهاد، گزارش مشکل یا نظر خود را برای تیم بنویسید...',
+  'Send feedback': 'ارسال بازخورد',
+  'My submitted feedback': 'بازخوردهای ارسالی من',
+  'Team feedback inbox': 'صندوق بازخورد کاربران',
+  'Actions': 'عملیات',
+  'Attach files (optional)': 'پیوست فایل (اختیاری)',
+  'Remove file': 'حذف فایل',
+  'Attach at most 5 files.': 'حداکثر ۵ فایل می‌توانید پیوست کنید.',
+  'No feedback submitted yet.': 'هنوز بازخوردی ثبت نشده است.',
+  'Feedback sent. Thank you!': 'بازخورد شما ثبت شد. سپاسگزاریم!',
+  'Feedback removed.': 'بازخورد حذف شد.',
 };
 
 export const locale = localStorage.getItem('trace-flow-locale') === 'en' ? 'en' : 'fa';
@@ -475,6 +520,12 @@ export function translateText(value) {
   if (match) return `${persianNumber(match[1])} حساب (${persianNumber(match[3])} فعال)`;
   match = value.match(/^(\d+) (approval|approvals)$/);
   if (match) return `${persianNumber(match[1])} تأیید`;
+  match = value.match(/^(\d+) (file|files)$/);
+  if (match) return `${persianNumber(match[1])} فایل`;
+  match = value.match(/^(\d+) (revert|reverts)$/);
+  if (match) return `${persianNumber(match[1])} بازگشت`;
+  match = value.match(/^History and files for batch (.+)$/);
+  if (match) return `تاریخچه و فایل‌های بچ ${match[1]}`;
   match = value.match(/^(\d+) pending$/);
   if (match) return `${persianNumber(match[1])} در صف انتظار`;
   match = value.match(/^(\d+) (hour|hours)$/);

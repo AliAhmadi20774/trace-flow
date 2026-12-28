@@ -159,3 +159,26 @@ class UserManagementTests(TestCase):
 
         # Cannot demote self
         self.assertEqual(self.edit(self.admin, is_manager=False).status_code, 403)
+
+    def test_user_with_revert_log_cannot_be_deleted(self):
+        tech = self.users.create_user(username="revert_tech", password=self.first_password)
+        other = self.users.create_user(username="backup_tech", password=self.first_password)
+        wf = self.client.post("/api/workflows/", {"name": "RevertRef", "stages": [
+            {"name": "Inspect", "responsible_ids": [tech.pk], "requires": []},
+        ]}, content_type="application/json").json()
+        dev = Device.objects.create(name="Press Ref", default_workflow_id=wf["id"])
+        batch = self.client.post("/api/batches/", {
+            "address": "REF-1", "quantity": 1, "workflow_id": wf["id"], "device_id": dev.pk,
+        }, content_type="application/json").json()
+        client = Client()
+        client.force_login(tech)
+        stage_id = wf["stages"][0]["id"]
+        self.assertEqual(client.post(f"/api/batches/{batch['id']}/stages/{stage_id}/approve/", {}, content_type="application/json").status_code, 201)
+        self.assertEqual(client.post(f"/api/batches/{batch['id']}/stages/{stage_id}/revert/", {"reason": "fix"}, content_type="application/json").status_code, 200)
+
+        self.client.force_login(self.admin)
+        self.client.put(f"/api/workflows/{wf['id']}/", {
+            "name": wf["name"], "revision": wf["revision"],
+            "stages": [{"id": stage_id, "name": "Inspect", "responsible_ids": [other.pk], "requires": []}],
+        }, content_type="application/json")
+        self.assertEqual(self.client.delete(f"{self.url}{tech.pk}/").status_code, 409)

@@ -1,23 +1,49 @@
-# 2.3 Accounts and Permissions
+# 2.3 Accounts and permissions
 
-[Index](../README.md) · [Previous: Batches and approvals](02-batches-and-approvals.md) · [Next: Architecture](../03-technical-reference/01-architecture.md)
+[Contents](../README.md) · [Previous: Batches and approvals](02-batches-and-approvals.md) · [Next: Feedback](04-feedback.md)
 
-Sign in with an internal username and password. Create the first manager with the `createsuperuser` command described in [local setup](../01-getting-started/02-local-setup.md).
+## Role definitions
 
-| Action | Expert | Manager |
-| --- | --- | --- |
-| View workflows, devices, batches, history, and attachments | Yes | Yes |
-| Create, edit, or delete workflows, devices, and batches | No | Subject to record restrictions |
-| Approve an active stage | If assigned to the stage | Yes |
-| Manage expert accounts | No | Yes |
-| Change own password with the current password | Via API | Via API or **Users** |
+In the backend, any user with `is_staff` or `is_superuser` is considered a `manager`. Other active users are `experts`. This definition is centralized in `identity.py`.
 
-An account with `is_staff` or `is_superuser` is a manager. Every other account is an expert. A signed-out visitor has no role and cannot access operational data. Approval history records the account that submitted the successful approval.
+| Capability | Expert | Manager |
+|---|---:|---:|
+| Sign in and read workflows, devices, batches, history, and approval files | Yes | Yes |
+| Approve an assigned stage | Yes | Yes |
+| Approve any active stage | No | Yes |
+| Create/edit/delete workflows | No | Yes |
+| Create/edit/delete devices | No | Yes |
+| Create/edit/delete batches | No | Yes |
+| Manage accounts | No | Yes |
+| Change their own password with the current password | Yes | Yes |
+| Submit feedback | Yes | Yes |
 
-## Manage Accounts in the Interface
+An inactive account cannot sign in. The UI hides management forms from experts, but the API checks actual permissions.
 
-In **Users → Add user**, enter a username and password. Use **Edit** to reset an expert's password or change their active status. Managers can delete an expert only if no stage assignment or approval references that account. Manager accounts are read-only in this interface, and roles cannot be changed here.
+## Account management by managers
 
-A deactivated user cannot sign in or be selected for a new stage assignment. Existing approvals keep the names recorded at approval time. If the deactivated user was a stage's only assignee, assign an active user or ask a manager to approve the stage.
+In **Users**, a manager can:
 
-Use the language toggle in the top bar to switch between English and Persian. Persian mode switches the layout to right-to-left, uses Vazirmatn with system fallbacks, and localizes numbers and dates where supported. The browser remembers the selected language.
+- Create a new expert or manager account;
+- Reset a user's password;
+- Set a user to active or inactive;
+- Delete an unreferenced expert account;
+- View the approval record and assigned stages.
+
+A manager account cannot be deleted from this section. Changing the role or editing the account of the current manager or a superuser is restricted. The system does not allow the last active manager to be deactivated or demoted.
+
+A user referenced by a stage or by approval/revert history cannot be deleted; deactivate the account instead. The actor's name is stored as a snapshot in approvals and reverts so that the history remains meaningful when the account's status changes.
+
+## Passwords
+
+`POST /api/session/password/` verifies the current password and keeps the current session valid. The `TRACE_FLOW_LOCAL_DEMO=1` setting selects demo mode. Password validation has no restrictions in either mode: `AUTH_PASSWORD_VALIDATORS=[]` applies in both normal and demo modes. Demo mode is not suitable for production environments.
+
+## Interface language and direction
+
+The interface is bilingual, and the default language is `fa`. The user's selection is stored in `localStorage` under the key `trace-flow-locale`. In Persian mode:
+
+- `document.lang = fa` and `dir = rtl`;
+- Displayed numbers and dates are localized;
+- The toggle button changes to `English`.
+
+For full details, see [Language and interface](05-language-and-interface.md).

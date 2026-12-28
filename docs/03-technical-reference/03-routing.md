@@ -1,35 +1,61 @@
-# 3.3 Route Calculation and Concurrency
+# 3.3 Route calculation and concurrency
 
-[Index](../README.md) · [Previous: Data model](02-data-model.md) · [Next: API reference](04-api.md)
+[Table of contents](../README.md) · [Previous: Data model](03-data-model.md) · [Next: API](04-api.md)
 
-A workflow is a directed acyclic graph. Stage positions control display order; dependencies control readiness. Before saving, [api.py](../../backend/trace_flow/api.py) verifies that prerequisites refer to stages in the draft, assignees are active, and no cycles exist. [routing.py](../../backend/trace_flow/routing.py) calculates each batch's route from current stages and approvals for that batch.
+A workflow is a DAG. `position` controls display order only, while `prerequisites` edges determine readiness. Validation in `api.py` rejects cycles with `TopologicalSorter`, and `routing.py` calculates the batch status.
 
-## Status Values
+## Statuses
 
 | Stage status | Meaning |
-| --- | --- |
-| `active` | The stage is required, and all its current prerequisites are approved. |
-| `waiting` | The stage is required, and at least one prerequisite remains unapproved. |
-| `approved` | An approval exists. Display names come from the recorded event. |
-| `skipped` | The batch no longer needs this stage in its remaining route. It cannot be approved. |
+|---|---|
+| `active` | The stage is required and all current prerequisites have approvals. |
+| `waiting` | The stage is required, but at least one prerequisite is not approved. |
+| `approved` | An approval exists for the batch/stage; the name and actor are read from the event. |
+| `skipped` | The stage is not required in the batch's remaining route and cannot be approved. |
 
-A batch is `in_progress` or `completed`. It completes when no required stage remains unfinished.
+The batch status is `in_progress` unless no unfinished required stage remains; it is then `completed`.
 
-## Calculate the Remaining Route
+## The `batch_route` algorithm
 
 1. If `completed_route` exists, return that snapshot.
-2. Exclude retired stages from the current graph. Keep their past approvals in history.
-3. Walk backwards through the prerequisites of unapproved terminal stages. An existing approval stops traversal along that path.
-4. Mark each unfinished required stage as active or waiting based on its prerequisites. Mark unapproved stages outside the remaining route as `skipped`.
+2. Only live stages (`is_retired=False`) enter the current graph; approval for a retired stage remains in history.
+3. Walk backward from unapproved terminal stages toward their prerequisites.
+4. An existing approval is a boundary, so traversal stops at that path.
+5. Required stages become `active` or `waiting` based on whether their prerequisites are complete; other unapproved stages are `skipped`.
+6. If an approval belongs to a retired stage or a stage outside the graph, append it to the end of the result to preserve history.
 
-For example, **Test** and **Inspection** run in parallel, and **Packing** requires both. If **Quality check** becomes a new prerequisite of Packing, batches that have not approved Packing must complete the new check. A batch that already approved Packing needs the check only if another unfinished branch requires it. A completed batch keeps its original snapshot.
+### Example
 
-## Concurrent Edits and Approvals
+`Test` and `Inspection` are independent, and `Packing` requires both:
 
-- A workflow edit locks the workflow and checks the submitted `revision`. The operation locks affected batches without snapshots, freezes any routes that completed before the edit, updates the graph, then freezes newly completed routes.
-- A retained stage keeps its ID. Removing a stage from the definition retires it, preserving earlier approvals. Re-adding a stage with the same name creates a new ID.
-- Batch registration locks the selected workflow. An approval locks the batch before it recalculates readiness. A database constraint prevents a second approval for the same batch and stage.
-- A batch edit uses `revision` to prevent concurrent edits from overwriting each other. An approval does not increment the batch revision. The edit operation checks approvals separately when deciding whether a workflow change is allowed.
-- If file storage fails while recording an approval, the transaction rolls back and the request cleans up any files it already saved.
+```text
+Test ───────┐
+            ├── Packing
+Inspection ─┘
+```
 
-See [test_workflow_edits.py](../../backend/trace_flow/test_workflow_edits.py), [test_approvals.py](../../backend/trace_flow/test_approvals.py), and [test_approval_attachments.py](../../backend/trace_flow/test_approval_attachments.py) for the main scenarios.
+Changing the workflow and adding `Quality check` after `Packing` for a batch that has not yet approved `Packing` can add that check to the route. A completed batch keeps its previous route.
+
+## Stage reverts
+
+`downstream_approved_stages` finds the direct and indirect children of a stage and returns only those that have approvals.
+
+- A regular user must be in the responsible set and must have recorded that same approval;
+- if a downstream approval exists, a regular user is not authorized;
+- a manager reverts the target and downstream approved stages in one operation;
+- a `StageRevertLog` is created for each target stage, and then the `StageApproval` is deleted.
+
+## Transactions and locks
+
+- workflow edits lock the workflow and compare the submitted `revision` with the current revision;
+- remaining stages keep their IDs, and deletions are retired;
+- batch registration locks the workflow;
+- approval and revert lock the batch with `select_for_update`;
+- a database constraint prevents two approvals for the same batch/stage;
+- batch edits use `revision` to prevent concurrent overwrites;
+- approval does not increase the batch revision, but edits see approvals separately at decision time;
+- file and database writes are inside a transaction with cleanup.
+
+## Current concurrency limitation
+
+The locks are designed for approvals and workflow edits, but the complete safety of device changes and batch registration across all concurrent interleavings must be measured with tests against real PostgreSQL. SQLite tests usually do not simulate PostgreSQL row-lock behavior. Any change to lock ordering must be checked with an integration test on PostgreSQL.
