@@ -1,0 +1,6 @@
+__pycache__/
+*.py[codz]
+.env
+uploads/
+*.hermes-tmp.*
+.git/

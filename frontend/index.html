@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172d26">
+  <title>Trace Flow</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=80">
+  <script src="/app.js?v=80" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="frame topbar-inner">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 7.5h14M5 12h9m-9 4.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="18.5" cy="16.5" r="2.5" fill="currentColor"/></svg></span>
+        <span>Trace Flow</span>
+      </div>
+      <div class="topbar-actions"><button id="language-toggle" class="quiet" type="button">فارسی</button><div id="account" class="account" hidden><span id="username"></span><button id="logout" class="quiet">Sign out</button></div></div>
+    </div>
+  </header>
+  <main class="frame">
+    <p id="notice" class="notice" role="status" aria-live="polite">Checking session…</p>
+    <section id="sign-in" class="panel login" hidden>
+      <div class="login-head">
+        <span class="login-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 7.5h14M5 12h9m-9 4.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="18.5" cy="16.5" r="2.5" fill="currentColor"/></svg>
+        </span>
+        <div>
+          <h1>Sign in</h1>
+          <p class="muted">Enter your username or employee ID and password.</p>
+        </div>
+      </div>
+      <form id="login-form">
+        <div class="field">
+          <label for="login-username">Username</label>
+          <input id="login-username" name="username" autocomplete="username" placeholder="Username or ID" dir="auto" required>
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <div class="password-input-wrap">
+            <input id="login-password" type="password" name="password" autocomplete="current-password" placeholder="••••••••" required>
+            <button type="button" class="password-toggle" data-password-target="login-password" aria-label="Show password" aria-pressed="false"></button>
+          </div>
+        </div>
+        <p id="login-error" class="login-error" role="alert" hidden></p>
+        <button class="primary login-submit">Sign in</button>
+      </form>
+    </section>
+    <div id="workspace" hidden>
+      <nav aria-label="Workspace" class="tabs" role="tablist">
+        <button id="show-flow" type="button" role="tab" aria-selected="true" aria-controls="flow-view" tabindex="0"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h6v4H4zM14 4h6v4h-6zM14 16h6v4h-6zM10 9h4m-4 6h4M17 8v8"/></svg>Live flow</button>
+        <button id="show-batches" type="button" role="tab" aria-selected="false" aria-controls="batches-view" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4V8zm0 0l8 4 8-4m-8 4v8"/></svg>Batches</button>
+        <button id="show-devices" type="button" role="tab" aria-selected="false" aria-controls="devices-view" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 19V6h16v13H4zm0-9h16m-11 5h6m-9 6h12"/></svg>Devices</button>
+        <button id="show-users" type="button" role="tab" aria-selected="false" aria-controls="users-view" tabindex="-1" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20v-1.5a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5V20"/></svg>Users</button>
+      </nav>
+      <section id="flow-view">
+        <div class="page-heading">
+          <div><h1>Live flow</h1><p class="muted">See where every batch is right now.</p></div>
+        </div>
+        <section class="panel flow-panel" aria-labelledby="flow-board-title">
+          <div class="flow-toolbar">
+            <div><h2 id="flow-board-title">Batch flow</h2><p id="flow-summary" class="muted"></p></div>
+            <div class="flow-toolbar-actions">
+              <button id="flow-new-batch" type="button" class="primary">New batch</button>
+              <button id="refresh-flow" type="button" class="quiet">Refresh</button>
+            </div>
+            <div class="flow-filters">
+              <label>Device<select id="flow-device-filter" aria-label="Filter flow by device"></select></label>
+              <button id="flow-mine-filter" type="button" class="flow-mine-toggle" aria-pressed="false">
+                <span class="flow-mine-dot" aria-hidden="true"></span>
+                <span>My stages</span>
+                <span id="flow-mine-count" class="flow-mine-count">0</span>
+              </button>
+            </div>
+          </div>
+          <div id="flow-stats" class="flow-stats" aria-label="Flow summary"></div>
+          <div id="flow-board" role="region" aria-label="Live batch flow"></div>
+        </section>
+      </section>
+      <section id="batches-view" hidden>
+        <div class="batch-view-switch" role="group" aria-label="Batch views">
+          <button id="show-matrix" type="button" class="quiet" aria-controls="matrix-view" aria-pressed="true">Batch matrix</button>
+          <button id="show-overview" type="button" class="quiet" aria-controls="overview-view" aria-pressed="false">Overview</button>
+        </div>
+        <div id="matrix-view">
+          <section id="batch-matrix-panel" class="panel batch-matrix-panel" aria-label="Batch matrix">
+            <div class="panel-bar matrix-panel-bar">
+              <div>
+                <div class="matrix-title-line">
+                  <h1>Batch management</h1>
+                  <span id="batch-count" class="matrix-count-pill muted"></span>
+                </div>
+                <p class="muted">See what’s ready and what’s waiting.</p>
+              </div>
+              <button id="new-batch" class="primary" type="button"><span aria-hidden="true">+</span> New batch</button>
+            </div>
+            <div class="queue-filters">
+              <input id="batch-search" type="search" aria-label="Search batches" placeholder="Search batch address or device">
+              <select id="batch-device-filter" aria-label="Filter by device"></select>
+              <select id="batch-status-filter" aria-label="Filter by status"><option value="">All statuses</option><option value="in_progress">In progress</option><option value="completed">Completed</option></select>
+              <button id="batch-mine-filter" type="button" class="flow-mine-toggle" aria-pressed="false">
+                <span class="flow-mine-dot" aria-hidden="true"></span>
+                <span>My stages</span>
+                <span id="batch-mine-count" class="flow-mine-count">0</span>
+              </button>
+            </div>
+            <div id="batch-matrix" class="batch-matrix-wrap"></div>
+          </section>
+        </div>
+        <div id="overview-view" hidden>
+          <section class="panel overview-panel" aria-label="All-device summary">
+            <div class="panel-bar matrix-panel-bar">
+              <div>
+                <div class="matrix-title-line">
+                  <h1>All batches</h1>
+                  <span id="overview-count" class="matrix-count-pill muted"></span>
+                </div>
+                <p class="muted">A compact view across all devices. Open a row to see its device-specific stages.</p>
+              </div>
+              <button id="overview-new-batch" class="primary" type="button"><span aria-hidden="true">+</span> New batch</button>
+            </div>
+            <div class="overview-filters">
+              <input id="overview-search" type="search" aria-label="Search all batches" placeholder="Search batch or device">
+              <select id="overview-device-filter" aria-label="Filter all batches by device"></select>
+              <select id="overview-status-filter" aria-label="Filter all batches by status"><option value="">All statuses</option><option value="in_progress">In progress</option><option value="completed">Completed</option></select>
+              <button id="overview-mine-filter" type="button" class="flow-mine-toggle" aria-pressed="false">
+                <span class="flow-mine-dot" aria-hidden="true"></span>
+                <span>My stages</span>
+                <span id="overview-mine-count" class="flow-mine-count">0</span>
+              </button>
+            </div>
+            <div id="overview-table" class="overview-table-wrap"></div>
+          </section>
+        </div>
+      </section>
+      <section id="workflows-view" hidden aria-hidden="true">
+        <div class="wf-page-bar">
+          <div>
+            <h1>Workflow builder</h1>
+            <p class="muted">Design stages visually, assign approvers, and connect step order.</p>
+          </div>
+          <button id="back-to-devices" type="button" class="quiet wf-back-btn">Back to devices</button>
+        </div>
+        <form id="workflow-form" class="builder panel">
+          <div id="workflow-edit-banner" class="wf-edit-banner" hidden>
+            <div>
+              <strong id="workflow-edit-title"></strong>
+              <p>Applies to unfinished stages. Past approvals and completed batches are unchanged.</p>
+            </div>
+            <button id="cancel-workflow-edit" type="button" class="quiet">Cancel editing</button>
+          </div>
+          <header class="wf-toolbar">
+            <div class="wf-name-field">
+              <label for="workflow-name-input">Workflow name</label>
+              <input id="workflow-name-input" name="name" placeholder="e.g. Pump quality check" required maxlength="120">
+            </div>
+            <div class="wf-toolbar-actions">
+              <span id="workflow-stage-summary" class="wf-summary-pill">0 stages</span>
+              <button id="undo-workflow" type="button" class="quiet" disabled>Undo</button>
+              <button id="save-workflow" class="primary">Save workflow</button>
+            </div>
+          </header>
+          <div class="wf-studio-grid">
+            <section class="map wf-canvas" aria-labelledby="map-title">
+              <div class="map-bar wf-canvas-bar">
+                <div class="map-bar-title">
+                  <h2 id="map-title">Workflow map</h2>
+                  <span id="map-count"></span>
+                </div>
+                <div class="map-tools" role="toolbar" aria-label="Workflow map controls">
+                  <button id="workflow-add-stage" type="button" class="map-tool map-tool-primary">+ Add stage</button>
+                  <button id="map-link-toggle" type="button" class="map-tool" aria-pressed="false">Link steps</button>
+                  <div class="map-zoom-group">
+                    <button id="map-zoom-out" type="button" class="map-tool map-tool-icon" aria-label="Zoom out">−</button>
+                    <button id="map-zoom-fit" type="button" class="map-tool" aria-pressed="false">Fit</button>
+                    <button id="map-zoom-reset" type="button" class="map-tool map-tool-pct" aria-label="Reset zoom to 100%">100%</button>
+                    <button id="map-zoom-in" type="button" class="map-tool map-tool-icon" aria-label="Zoom in">+</button>
+                  </div>
+                  <button id="map-expand-toggle" type="button" class="map-tool" aria-pressed="false">Expand</button>
+                </div>
+              </div>
+              <div id="map-link-banner" class="wf-link-banner" hidden></div>
+              <div id="map-scroll" tabindex="0" role="group" aria-label="Scrollable stage diagram">
+                <div id="map-stage-frame"><div id="stage-map"></div></div>
+              </div>
+              <p id="map-hint" class="map-hint"><span aria-hidden="true">↳</span> Parallel stages appear in the same wave column. Click a link line to remove it.</p>
+            </section>
+            <aside class="wf-inspector" aria-labelledby="wf-inspector-title">
+              <div class="wf-inspector-head">
+                <h2 id="wf-inspector-title">Stage settings</h2>
+                <span id="wf-inspector-badge" class="wf-inspector-badge"></span>
+              </div>
+              <div id="stage-editor" class="stage-editor"></div>
+            </aside>
+          </div>
+        </form>
+        <section class="panel library wf-library" aria-labelledby="workflow-list-title">
+          <div class="wf-library-bar">
+            <div class="wf-library-title-group">
+              <h2 id="workflow-list-title">Saved workflows</h2>
+              <span id="workflow-count" class="wf-count-pill"></span>
+            </div>
+            <div class="wf-search-field">
+              <input id="workflow-search" type="search" placeholder="Search workflows…" aria-label="Search workflows">
+            </div>
+          </div>
+          <div id="workflow-list" class="wf-records"></div>
+        </section>
+      </section>
+      <section id="devices-view" hidden>
+        <div class="page-heading devices-heading">
+          <div><h1>Devices</h1><p class="muted">Devices available for batch registration.</p></div>
+          <button id="manage-workflows" class="quiet devices-workflows-btn" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h6v4H4zM14 4h6v4h-6zM14 14h6v4h-6zM10 8h4m-4 8h4M17 8v6"/></svg>Manage workflows</button>
+        </div>
+        <div class="devices-layout">
+          <section class="panel" aria-labelledby="devices-heading">
+            <div class="panel-bar devices-panel-bar">
+              <div class="matrix-title-line"><h2 id="devices-heading">Registered devices</h2><span id="device-count" class="matrix-count-pill muted"></span></div>
+              <input id="device-search" type="search" aria-label="Search devices" placeholder="Search device or workflow">
+            </div>
+            <div id="device-list" class="records"></div>
+          </section>
+          <section id="device-form-panel" class="panel device-form-panel" aria-labelledby="device-form-heading">
+            <div id="device-edit-banner" class="device-edit-banner" hidden><strong id="device-edit-name"></strong></div>
+            <div class="panel-bar"><h2 id="device-form-heading">Add a device</h2></div>
+            <form id="device-form">
+              <label>Device name<input name="name" required maxlength="120" placeholder="e.g. CNC milling center" dir="auto"></label>
+              <div class="field">
+                <label for="device-workflow">Workflow</label>
+                <select id="device-workflow" name="workflow_id" required></select>
+                <p id="device-workflow-lock-hint" class="device-lock-hint muted" hidden>The workflow is locked once a batch has been registered on this device.</p>
+              </div>
+              <div class="form-actions"><button id="cancel-device-edit" type="button" class="quiet" hidden>Cancel</button><button id="device-submit" class="primary">Add device</button></div>
+            </form>
+          </section>
+        </div>
+      </section>
+      <section id="users-view" hidden>
+        <div class="page-heading">
+          <div><h1>Users</h1><p class="muted">Manage the people who use Trace Flow.</p></div>
+          <div class="form-actions"><button id="open-password" type="button" class="quiet">Change my password</button><button id="add-user" class="primary" type="button"><span aria-hidden="true">+</span> Add user</button></div>
+        </div>
+        <section class="panel accounts-panel" aria-labelledby="accounts-heading">
+          <div class="panel-bar devices-panel-bar">
+            <div class="matrix-title-line"><h2 id="accounts-heading">Accounts</h2><span id="account-count" class="matrix-count-pill muted"></span></div>
+            <div class="accounts-filters">
+              <input id="account-search" type="search" aria-label="Search accounts" placeholder="Search username">
+              <select id="account-role-filter" aria-label="Filter accounts by role"><option value="">All roles</option><option value="manager">Administrator</option><option value="operator">Operator</option></select>
+              <select id="account-status-filter" aria-label="Filter accounts by status"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+            </div>
+          </div>
+          <p id="account-list-status" class="muted" role="status"></p>
+          <ul id="account-list" class="account-list" role="list"></ul>
+        </section>
+      </section>
+    </div>
+  </main>
+  <dialog id="batch-dialog" class="panel batch-modal" aria-labelledby="batch-form-title">
+    <form id="batch-form">
+      <header class="modal-header">
+        <div>
+          <p class="eyebrow">Operations</p>
+          <h2 id="batch-form-title">Register a batch</h2>
+        </div>
+        <button type="button" class="modal-close quiet" id="close-batch" aria-label="Close">×</button>
+      </header>
+      <div class="modal-body">
+        <label class="batch-address-field">Batch address<input name="address" required maxlength="512" placeholder="Paste the link or internal address" spellcheck="false" dir="auto"></label>
+        <p class="field-hint muted">Link or internal reference — kept in batch details.</p>
+        <div class="batch-modal-row">
+          <label>Quantity<input name="quantity" type="number" min="1" max="2147483647" step="1" required></label>
+          <div class="field">
+            <label for="batch-device">Device</label>
+            <select id="batch-device" name="device_id" required></select>
+          </div>
+        </div>
+        <p id="batch-error" class="dialog-error" role="alert" hidden></p>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="quiet" id="cancel-batch">Cancel</button>
+        <button type="submit" class="primary" id="submit-batch">Register batch</button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="approval-dialog" class="panel approval-dialog" aria-labelledby="approval-title">
+    <form id="approval-form">
+      <p class="eyebrow" id="approval-batch"></p>
+      <h2 id="approval-title">Approve stage</h2>
+      <p class="muted" id="approval-stage"></p>
+      <label>Note (optional)<textarea name="note" rows="3" maxlength="2000" placeholder="Add anything the next person should know"></textarea></label>
+      <label>Attachments (optional)<input id="approval-attachments" type="file" multiple aria-describedby="attachment-limits"></label>
+      <p id="attachment-limits" class="muted attachment-hint">Up to 5 files, 20 MB each.</p>
+      <ul id="approval-file-list" class="approval-file-list" hidden></ul>
+      <p id="approval-error" class="dialog-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="button" class="quiet" id="cancel-approval">Cancel</button>
+        <button type="submit" class="primary" id="confirm-approval">Confirm approval</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="stage-details-dialog" class="panel stage-details-dialog" aria-labelledby="stage-details-title">
+    <div>
+      <p class="eyebrow" id="stage-details-batch"></p>
+      <p id="stage-details-address" class="stage-detail-address" dir="auto"></p>
+      <h2 id="stage-details-title">Approval details</h2>
+      <p id="stage-details-stage" class="stage-details-stage"></p>
+      <dl class="stage-detail-facts">
+        <div><dt>Status</dt><dd id="stage-details-status"></dd></div>
+        <div><dt>Responsible</dt><dd id="stage-details-responsible"></dd></div>
+        <div><dt>Approved by:</dt><dd id="stage-details-approved-by"></dd></div>
+        <div><dt>Approved at:</dt><dd id="stage-details-approved-at"></dd></div>
+      </dl>
+      <section class="stage-detail-section">
+        <h3>Note</h3>
+        <p id="stage-details-note" class="stage-detail-note"></p>
+      </section>
+      <section class="stage-detail-section">
+        <h3>Attachments</h3>
+        <ul id="stage-details-attachments" class="stage-detail-attachments"></ul>
+      </section>
+      <div class="form-actions"><button type="button" class="quiet" id="close-stage-details">Close</button><button type="button" class="quiet" id="revert-stage-details" hidden>Revert stage</button><button type="button" class="primary" id="approve-stage-details" hidden>Approve stage</button></div>
+    </div>
+  </dialog>
+  <dialog id="overview-details-dialog" class="panel overview-details-dialog" aria-labelledby="overview-details-title">
+    <div><p class="eyebrow" id="overview-details-batch"></p><p id="overview-details-address" class="stage-detail-address" dir="auto"></p><h2 id="overview-details-title">Batch stages</h2><p id="overview-details-device" class="muted"></p><div id="overview-details-stages" class="overview-details-stages"></div><div class="form-actions"><button type="button" class="quiet" id="close-overview-details">Close</button></div></div>
+  </dialog>
+  <dialog id="edit-batch-dialog" class="panel batch-modal" aria-labelledby="edit-batch-title">
+    <form id="edit-batch-form">
+      <header class="modal-header">
+        <div>
+          <p class="eyebrow">Operations</p>
+          <h2 id="edit-batch-title">Edit batch</h2>
+        </div>
+        <button type="button" class="modal-close quiet" id="close-edit-batch" aria-label="Close">×</button>
+      </header>
+      <div class="modal-body">
+        <label class="batch-address-field">Batch address<input name="address" required maxlength="512" placeholder="Paste the link or internal address" spellcheck="false" dir="auto" autofocus></label>
+        <p class="field-hint muted">Link or internal reference — kept in batch details.</p>
+        <div class="batch-modal-row">
+          <label>Quantity<input name="quantity" type="number" min="1" max="2147483647" step="1" required></label>
+          <div class="field">
+            <label for="edit-batch-device">Device</label>
+            <select id="edit-batch-device" name="device_id" required></select>
+            <p id="edit-batch-device-lock-hint" class="device-lock-hint muted" hidden>The device is locked after an approval or completion.</p>
+          </div>
+        </div>
+        <p id="edit-batch-error" class="dialog-error" role="alert" hidden></p>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="danger-quiet" id="delete-from-edit-batch">Delete batch</button>
+        <span class="form-actions-spacer"></span>
+        <button type="button" class="quiet" id="cancel-edit-batch">Cancel</button>
+        <button type="submit" class="primary">Save changes</button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="delete-batch-dialog" class="panel approval-dialog" aria-labelledby="delete-batch-title" aria-describedby="delete-batch-address delete-batch-hint">
+    <form id="delete-batch-form">
+      <h2 id="delete-batch-title">Delete batch?</h2>
+      <p id="delete-batch-address" class="delete-batch-address" dir="ltr"></p>
+      <p id="delete-batch-hint" class="muted">This batch and its history and files will be permanently deleted.</p>
+      <p id="delete-batch-error" class="dialog-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="button" class="quiet" id="cancel-delete-batch" autofocus>Cancel</button>
+        <button type="submit" class="danger">Delete batch</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="delete-device-dialog" class="panel approval-dialog" aria-labelledby="delete-device-title" aria-describedby="delete-device-name delete-device-hint">
+    <form id="delete-device-form">
+      <h2 id="delete-device-title">Delete device?</h2>
+      <p id="delete-device-name" class="delete-batch-address" dir="auto"></p>
+      <p id="delete-device-hint" class="muted">This device will be permanently removed from the registry.</p>
+      <p id="delete-device-error" class="dialog-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="button" class="quiet" id="cancel-delete-device" autofocus>Cancel</button>
+        <button type="submit" class="danger" id="confirm-delete-device">Delete device</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="delete-workflow-dialog" class="panel approval-dialog" aria-labelledby="delete-workflow-title" aria-describedby="delete-workflow-name delete-workflow-hint">
+    <form id="delete-workflow-form">
+      <h2 id="delete-workflow-title">Delete workflow?</h2>
+      <p id="delete-workflow-name" class="delete-batch-address" dir="auto"></p>
+      <p id="delete-workflow-hint" class="muted">This workflow will be permanently removed from saved workflows.</p>
+      <p id="delete-workflow-error" class="dialog-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="button" class="quiet" id="cancel-delete-workflow" autofocus>Cancel</button>
+        <button type="submit" class="danger" id="confirm-delete-workflow">Delete workflow</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="user-dialog" class="panel batch-modal" aria-labelledby="user-dialog-title">
+    <form id="user-form">
+      <header class="modal-header">
+        <div>
+          <h2 id="user-dialog-title">Add user</h2>
+        </div>
+        <button type="button" class="modal-close quiet" id="close-user" aria-label="Close">×</button>
+      </header>
+      <div class="modal-body">
+        <p id="user-login-hint" class="field-hint muted">The username and password are used to sign in.</p>
+        <label>Username<input name="username" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="150" dir="auto"></label>
+        <div class="field">
+          <label id="user-password-label" for="user-password">Password</label>
+          <div class="password-input-wrap">
+            <input id="user-password" name="password" type="password" autocomplete="new-password" maxlength="256">
+            <button type="button" class="password-toggle" data-password-target="user-password" aria-label="Show password" aria-pressed="false"></button>
+          </div>
+        </div>
+        <fieldset class="role-picker">
+          <legend>Role</legend>
+          <div class="role-cards">
+            <label class="role-card">
+              <input type="radio" name="role" value="operator" checked>
+              <span><strong>Operator</strong><small>Can view batches and approve assigned stages.</small></span>
+            </label>
+            <label class="role-card">
+              <input type="radio" name="role" value="manager">
+              <span><strong>Administrator</strong><small>Full control over workflows, devices, batches, and users.</small></span>
+            </label>
+          </div>
+        </fieldset>
+        <label id="user-active-field" class="active-field" hidden><input type="checkbox" name="is_active"> Active account</label>
+        <p id="user-error" class="dialog-error" role="alert" hidden></p>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" id="cancel-user" class="quiet">Cancel</button>
+        <button type="submit" id="save-user" class="primary">Create user</button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="password-dialog" class="panel batch-modal" aria-labelledby="password-dialog-title">
+    <form id="password-form">
+      <header class="modal-header">
+        <div>
+          <p class="eyebrow">Workspace</p>
+          <h2 id="password-dialog-title">Change my password</h2>
+        </div>
+        <button type="button" class="modal-close quiet" id="close-password" aria-label="Close">×</button>
+      </header>
+      <div class="modal-body">
+        <div class="field">
+          <label for="current-password">Current password</label>
+          <div class="password-input-wrap">
+            <input id="current-password" name="current_password" type="password" autocomplete="current-password" required maxlength="256">
+            <button type="button" class="password-toggle" data-password-target="current-password" aria-label="Show password" aria-pressed="false"></button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="new-password">New password</label>
+          <div class="password-input-wrap">
+            <input id="new-password" name="password" type="password" autocomplete="new-password" required maxlength="256">
+            <button type="button" class="password-toggle" data-password-target="new-password" aria-label="Show password" aria-pressed="false"></button>
+          </div>
+        </div>
+        <p id="password-error" class="dialog-error" role="alert" hidden></p>
+      </div>
+      <footer class="modal-footer">
+        <button id="cancel-password" type="button" class="quiet">Cancel</button>
+        <button class="primary" type="submit">Save password</button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="delete-user-dialog" class="panel batch-modal" aria-labelledby="delete-user-title" aria-describedby="delete-user-name delete-user-hint">
+    <form id="delete-user-form">
+      <header class="modal-header">
+        <div>
+          <p class="eyebrow">Workspace</p>
+          <h2 id="delete-user-title">Delete user?</h2>
+        </div>
+        <button type="button" class="modal-close quiet" id="close-delete-user" aria-label="Close">×</button>
+      </header>
+      <div class="modal-body">
+        <p id="delete-user-name" class="delete-batch-address" dir="auto"></p>
+        <p id="delete-user-hint" class="muted">This user account will be permanently deleted.</p>
+        <p id="delete-user-error" class="dialog-error" role="alert" hidden></p>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="quiet" id="cancel-delete-user" autofocus>Cancel</button>
+        <button type="submit" class="danger" id="confirm-delete-user">Delete user</button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="user-scorecard-dialog" class="panel batch-modal scorecard-modal" aria-labelledby="scorecard-title">
+    <div>
+      <header class="modal-header">
+        <div>
+          <p class="eyebrow">User scorecard</p>
+          <div class="scorecard-title-row">
+            <h2 id="scorecard-title" dir="auto"></h2>
+            <div id="scorecard-badges" class="scorecard-badges"></div>
+          </div>
+        </div>
+        <button type="button" class="modal-close quiet" id="close-scorecard" aria-label="Close">×</button>
+      </header>
+      <div class="modal-body scorecard-body">
+        <div id="scorecard-kpis" class="scorecard-kpis"></div>
+        <section class="scorecard-section">
+          <h3>Pending approvals</h3>
+          <div id="scorecard-pending"></div>
+        </section>
+        <section class="scorecard-section">
+          <h3>Recent approvals</h3>
+          <div id="scorecard-recent"></div>
+        </section>
+        <section class="scorecard-section">
+          <h3>Assigned stages</h3>
+          <div id="scorecard-stages"></div>
+        </section>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="quiet" id="cancel-scorecard">Close</button>
+      </footer>
+    </div>
+  </dialog>
+</body>
+</html>
