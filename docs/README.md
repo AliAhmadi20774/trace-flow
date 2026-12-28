@@ -21,10 +21,9 @@ The current documentation is based on the code in the repository. File names and
 - [Architecture and execution flow](03-technical-reference/01-architecture.md)
 - [Folder and file structure](03-technical-reference/02-folder-structure.md)
 - [Current data model](03-technical-reference/03-data-model.md)
-- [Data model — legacy compatibility link](03-technical-reference/02-data-model.md)
-- [Routing and concurrency calculation](03-technical-reference/03-routing.md)
-- [API reference](03-technical-reference/04-api.md)
-- [Migration chain](03-technical-reference/05-migrations.md)
+- [Routing and concurrency calculation](03-technical-reference/04-routing.md)
+- [API reference](03-technical-reference/05-api.md)
+- [Migration chain](03-technical-reference/06-migrations.md)
 
 ## 04. Operations
 

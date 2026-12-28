@@ -1,6 +1,6 @@
 # 3.6 Migration chain
 
-[Table of contents](../README.md) · [Previous: API](04-api.md) · [Next: Deployment](../04-operations/01-deployment.md)
+[Table of contents](../README.md) · [Previous: API](05-api.md) · [Next: Deployment](../04-operations/01-deployment.md)
 
 Migrations define the schema change order and include some of the project's data migrations. Do not rename, delete, or squash an applied migration without a separate migration plan.
 

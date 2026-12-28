@@ -27,4 +27,4 @@ This section has no reply, status, or triage workflow; the current model only su
 
 `UserFeedback` is the main record, and `FeedbackAttachment` stores its files. Deleting feedback also deletes its related files, and file cleanup is scheduled after the transaction commits.
 
-The API routes are documented in [API reference](../03-technical-reference/04-api.md), and the implementation is in `backend/trace_flow/feedback.py`.
+The API routes are documented in [API reference](../03-technical-reference/05-api.md), and the implementation is in `backend/trace_flow/feedback.py`.

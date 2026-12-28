@@ -16,8 +16,8 @@ Trace Flow is an internal system for tracking `Batch`es after production. Each b
 - [User guide](docs/02-user-guide/)
 - [Code map and architecture](docs/03-technical-reference/01-architecture.md)
 - [Folder and file structure](docs/03-technical-reference/02-folder-structure.md)
-- [API contract](docs/03-technical-reference/04-api.md)
-- [Migration chain](docs/03-technical-reference/05-migrations.md)
+- [API contract](docs/03-technical-reference/05-api.md)
+- [Migration chain](docs/03-technical-reference/06-migrations.md)
 - [Deployment and backups](docs/04-operations/01-deployment.md)
 - [Testing and quality assurance](docs/05-development/01-testing.md)
 

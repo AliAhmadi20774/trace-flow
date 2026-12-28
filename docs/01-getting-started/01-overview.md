@@ -50,4 +50,4 @@ The system is designed for processes with several independent or chained stages.
 
 The browser receives static files from Nginx. Nginx forwards `/api/` requests to Django/Gunicorn. Django uses PostgreSQL and stores attached files in a separate volume.
 
-See [architecture](../03-technical-reference/01-architecture.md), [routing rules](../03-technical-reference/03-routing.md), and [data model](../03-technical-reference/03-data-model.md) for details.
+See [architecture](../03-technical-reference/01-architecture.md), [routing rules](../03-technical-reference/04-routing.md), and [data model](../03-technical-reference/03-data-model.md) for details.

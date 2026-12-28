@@ -1,6 +1,6 @@
-# 3.3 Route calculation and concurrency
+# 3.4 Route calculation and concurrency
 
-[Table of contents](../README.md) · [Previous: Data model](03-data-model.md) · [Next: API](04-api.md)
+[Table of contents](../README.md) · [Previous: Data model](03-data-model.md) · [Next: API](05-api.md)
 
 A workflow is a DAG. `position` controls display order only, while `prerequisites` edges determine readiness. Validation in `api.py` rejects cycles with `TopologicalSorter`, and `routing.py` calculates the batch status.
 

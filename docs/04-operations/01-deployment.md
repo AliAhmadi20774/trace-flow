@@ -1,6 +1,6 @@
 # 4.1 Deployment and Configuration
 
-[Index](../README.md) · [Previous: API](../03-technical-reference/04-api.md) · [Next: backup and restore](02-backup-and-restore.md)
+[Index](../README.md) · [Previous: API](../03-technical-reference/05-api.md) · [Next: backup and restore](02-backup-and-restore.md)
 
 ## Deployment Architecture
 

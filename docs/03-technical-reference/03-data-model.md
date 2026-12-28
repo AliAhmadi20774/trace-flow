@@ -1,6 +1,6 @@
 # 3.3 Data model
 
-[Table of contents](../README.md) · [Previous: Folder structure](02-folder-structure.md) · [Next: Route calculation](03-routing.md)
+[Table of contents](../README.md) · [Previous: Folder structure](02-folder-structure.md) · [Next: Route calculation](04-routing.md)
 
 The authoritative model source is `backend/trace_flow/models.py`, and the schema evolution source is the `backend/trace_flow/migrations/` directory.
 

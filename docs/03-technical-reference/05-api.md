@@ -1,6 +1,6 @@
 # 3.5 API reference
 
-[Table of contents](../README.md) · [Previous: Route calculation](03-routing.md) · [Next: Migrations](05-migrations.md)
+[Table of contents](../README.md) · [Previous: Route calculation](04-routing.md) · [Next: Migrations](06-migrations.md)
 
 All endpoints start with `/api/` and end with `/`. The normal body is JSON; upload endpoints also accept `multipart/form-data`. IDs are integers.
 
