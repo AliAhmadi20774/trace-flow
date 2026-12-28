@@ -1,4 +1,11 @@
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/vazirmatn.woff2') format('woff2-variations'),
+       url('/fonts/vazirmatn.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
   color-scheme: light;
@@ -90,6 +97,12 @@ h3 { font-size: 1.05rem; overflow-wrap: anywhere; }
 .overview-approve:hover:not(:disabled), .flow-approve:hover:not(:disabled) { background: #194c39; border-color: #194c39; box-shadow: 0 4px 10px #172d2622; transform: translateY(-1px); }
 .overview-approve:active:not(:disabled), .flow-approve:active:not(:disabled) { transform: translateY(0); box-shadow: 0 1px 3px #172d2618; }
 .overview-empty { padding: 2rem; text-align: center; }
+.overview-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .95rem; padding: .68rem .95rem; border: 1px solid #dfe7dc; border-radius: 12px; background: #fbfcf9; }
+.overview-pagination-summary { font-size: .78rem; font-weight: 650; color: var(--muted); }
+.overview-pagination-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .32rem; }
+.overview-page-btn { min-width: 34px; min-height: 32px; padding: .2rem .6rem; border-radius: 8px; font-size: .77rem; font-weight: 700; }
+.overview-page-btn.is-active { border-color: var(--accent); background: var(--accent); color: #fff; }
+.overview-page-ellipsis { padding: 0 .25rem; color: var(--muted); font-size: .8rem; }
 .batch-history-dialog { width: min(700px, calc(100% - 2rem)); max-height: 88vh; overflow: hidden; border: 1px solid #cdd8cb; border-radius: 16px; box-shadow: 0 24px 60px #12261f38; }
 .batch-history-dialog::backdrop { background: #142c259e; backdrop-filter: blur(2px); }
 .batch-history-dialog[open] { display: grid; grid-template-rows: auto; }

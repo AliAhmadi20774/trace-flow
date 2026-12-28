@@ -1,5 +1,19 @@
 import { formatStageAge, stageEnteredAt } from './flow-board.js?v=93';
-import { locale, translateText } from './i18n.js?v=93';
+import { locale, translateText } from './i18n.js?v=95';
+
+const OVERVIEW_PAGE_SIZE = 30;
+
+function pageTokens(current, total) {
+  if (total <= 7) return Array.from({ length: total }, (_, idx) => idx + 1);
+  const tokens = [1];
+  const left = Math.max(2, current - 1);
+  const right = Math.min(total - 1, current + 1);
+  if (left > 2) tokens.push('...');
+  for (let p = left; p <= right; p += 1) tokens.push(p);
+  if (right < total - 1) tokens.push('...');
+  tokens.push(total);
+  return tokens;
+}
 
 function compactIcon(path) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -83,6 +97,55 @@ export function createBatchViews({
 }) {
   let matrixMineOnly = false;
   let overviewMineOnly = false;
+  let overviewPage = 1;
+
+  function renderOverviewPagination(totalItems, totalPages, startIndex, shownCount) {
+    const bar = byId('overview-pagination');
+    if (!bar) return;
+    if (totalPages <= 1 || !totalItems) {
+      bar.hidden = true;
+      bar.replaceChildren();
+      return;
+    }
+    bar.hidden = false;
+    const summary = node('span', `Showing ${startIndex + 1}–${startIndex + shownCount} of ${totalItems}`, 'overview-pagination-summary');
+    const controls = node('div', undefined, 'overview-pagination-controls');
+    const numFmt = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US');
+
+    const goToPage = target => {
+      overviewPage = target;
+      renderOverview();
+      byId('overview-view')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    const prev = node('button', 'Previous', 'quiet overview-page-btn');
+    prev.type = 'button';
+    prev.disabled = overviewPage <= 1;
+    prev.addEventListener('click', () => goToPage(overviewPage - 1));
+    controls.append(prev);
+
+    for (const token of pageTokens(overviewPage, totalPages)) {
+      if (token === '...') {
+        controls.append(node('span', '…', 'overview-page-ellipsis'));
+        continue;
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `quiet overview-page-btn${token === overviewPage ? ' is-active' : ''}`;
+      btn.textContent = numFmt.format(token);
+      if (token === overviewPage) btn.setAttribute('aria-current', 'page');
+      btn.addEventListener('click', () => goToPage(token));
+      controls.append(btn);
+    }
+
+    const next = node('button', 'Next', 'quiet overview-page-btn');
+    next.type = 'button';
+    next.disabled = overviewPage >= totalPages;
+    next.addEventListener('click', () => goToPage(overviewPage + 1));
+    controls.append(next);
+
+    bar.replaceChildren(summary, controls);
+  }
 
   function renderOverview() {
     const root = byId('overview-table');
@@ -108,6 +171,8 @@ export function createBatchViews({
     );
     byId('overview-count').textContent = translateText(`${visible.length} of ${state.batches.length} batches`);
     if (!visible.length) {
+      overviewPage = 1;
+      renderOverviewPagination(0, 1, 0, 0);
       if (overviewMineOnly) {
         const empty = node('div', undefined, 'flow-empty-state');
         empty.append(
@@ -116,7 +181,7 @@ export function createBatchViews({
         );
         const reset = node('button', 'Show all stages', 'quiet');
         reset.type = 'button';
-        reset.addEventListener('click', () => { overviewMineOnly = false; renderOverview(); });
+        reset.addEventListener('click', () => { overviewMineOnly = false; overviewPage = 1; renderOverview(); });
         empty.append(reset);
         root.replaceChildren(empty);
       } else {
@@ -124,6 +189,11 @@ export function createBatchViews({
       }
       return;
     }
+
+    const totalPages = Math.ceil(visible.length / OVERVIEW_PAGE_SIZE);
+    overviewPage = Math.min(Math.max(1, overviewPage), totalPages);
+    const startIndex = (overviewPage - 1) * OVERVIEW_PAGE_SIZE;
+    const pageItems = visible.slice(startIndex, startIndex + OVERVIEW_PAGE_SIZE);
 
     const table = document.createElement('table');
     table.className = 'overview-table';
@@ -141,7 +211,7 @@ export function createBatchViews({
     head.append(headRow);
 
     const body = document.createElement('tbody');
-    visible.forEach(batch => {
+    pageItems.forEach(batch => {
       const row = document.createElement('tr');
       if (isMineBatch(batch)) row.className = 'overview-row-mine';
 
@@ -257,6 +327,7 @@ export function createBatchViews({
     });
     table.append(head, body);
     root.replaceChildren(table);
+    renderOverviewPagination(visible.length, totalPages, startIndex, pageItems.length);
   }
 
   function renderBatchMatrixTable(device, batches) {
@@ -506,6 +577,7 @@ export function createBatchViews({
   function resetFilters() {
     matrixMineOnly = false;
     overviewMineOnly = false;
+    overviewPage = 1;
     byId('batch-search').value = '';
     byId('batch-status-filter').value = '';
     byId('batch-device-filter').value = state.devices.length ? String(state.devices[0].id) : '';
@@ -518,11 +590,12 @@ export function createBatchViews({
     matrixMineOnly = !matrixMineOnly;
     renderBatches();
   });
-  byId('overview-search').addEventListener('input', renderOverview);
-  byId('overview-device-filter').addEventListener('change', renderOverview);
-  byId('overview-status-filter').addEventListener('change', renderOverview);
+  byId('overview-search').addEventListener('input', () => { overviewPage = 1; renderOverview(); });
+  byId('overview-device-filter').addEventListener('change', () => { overviewPage = 1; renderOverview(); });
+  byId('overview-status-filter').addEventListener('change', () => { overviewPage = 1; renderOverview(); });
   byId('overview-mine-filter').addEventListener('click', () => {
     overviewMineOnly = !overviewMineOnly;
+    overviewPage = 1;
     renderOverview();
   });
 

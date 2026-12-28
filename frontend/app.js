@@ -1,10 +1,10 @@
 import { createBuilder } from './builder.js?v=93';
 import { createBatchManager } from './batch-management.js?v=93';
-import { createBatchViews, matchesBatchSearch } from './batch-views.js?v=93';
+import { createBatchViews, matchesBatchSearch } from './batch-views.js?v=95';
 import { createDeviceWorkflowViews } from './device-workflow-views.js?v=93';
 import { createFeedbackManager } from './feedback.js?v=93';
 import { renderFlowBoard } from './flow-board.js?v=93';
-import { applyLocale, locale, toggleLocale, translateText } from './i18n.js?v=93';
+import { applyLocale, locale, toggleLocale, translateText } from './i18n.js?v=95';
 import { createStageModals } from './stage-modals.js?v=93';
 import { createUserManager } from './user-management.js?v=93';
 

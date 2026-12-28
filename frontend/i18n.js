@@ -421,6 +421,8 @@ const translations = {
   'My submitted feedback': 'بازخوردهای ارسالی من',
   'Team feedback inbox': 'صندوق بازخورد کاربران',
   'Actions': 'عملیات',
+  'Previous': 'قبلی',
+  'Next': 'بعدی',
   'Attach files (optional)': 'پیوست فایل (اختیاری)',
   'Remove file': 'حذف فایل',
   'Attach at most 5 files.': 'حداکثر ۵ فایل می‌توانید پیوست کنید.',
@@ -478,6 +480,8 @@ export function translateText(value) {
   if (match) return `نمایش ${persianNumber(match[1])} مورد اخیر`;
   match = value.match(/^Showing (\d+) most recent of (\d+)$/);
   if (match) return `نمایش ${persianNumber(match[1])} مورد اخیر از ${persianNumber(match[2])}`;
+  match = value.match(/^Showing (\d+)–(\d+) of (\d+)$/);
+  if (match) return `نمایش ${persianNumber(match[1])} تا ${persianNumber(match[2])} از ${persianNumber(match[3])} مورد`;
   match = value.match(/^Remove (.+)$/);
   if (match) return `حذف ${match[1]}`;
   match = value.match(/^Add a batch to device (.+)$/);
